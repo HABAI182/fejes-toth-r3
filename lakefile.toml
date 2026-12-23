@@ -1,0 +1,19 @@
+name = "fejes_toth"
+version = "0.1.0"
+keywords = ["math"]
+defaultTargets = ["FejesToth"]
+
+[leanOptions]
+pp.unicode.fun = true # pretty-prints `fun a ↦ b`
+relaxedAutoImplicit = false
+weak.linter.mathlibStandardSet = true
+weak.linter.style.header = false # no licence header has been chosen for this project
+maxSynthPendingDepth = 3
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.36.0"
+
+[[lean_lib]]
+name = "FejesToth"

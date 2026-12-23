@@ -1,0 +1,11 @@
+.lake/
+workspace/logs/
+workspace/s1_run/
+workspace/s3_run/
+workspace/s2_scratch/
+workspace/s4_scratch/
+*.exe
+*.obj
+*.pdb
+*.log
+__pycache__/

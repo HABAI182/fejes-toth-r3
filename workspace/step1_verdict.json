@@ -1,0 +1,492 @@
+{
+ "overall": "PASS_WITH_REPAIR",
+ "mathematical_flaws_found": 0,
+ "code_changes_required": 0,
+ "formally_verified": false,
+ "audits": {
+  "symbolic": true,
+  "containment_70_digits": true,
+  "coverage": true,
+  "rounding": true,
+  "originals_rerun": true,
+  "independent_verifier": true
+ },
+ "regions": {
+  "1": {
+   "verdict": "PASS",
+   "repair": null,
+   "author_boxes_rerun": 95280,
+   "author_uncleared": 0,
+   "own_author_radii": {
+    "nodes": 3183,
+    "proved": 1504,
+    "outside": 88,
+    "uncleared": 0
+   },
+   "own_compressed": {
+    "nodes": 18011,
+    "proved": 8345,
+    "outside": 661,
+    "uncleared": 0
+   },
+   "own_compressed_24bit": {
+    "nodes": 18077,
+    "proved": 8373,
+    "outside": 666,
+    "uncleared": 0
+   }
+  },
+  "2": {
+   "verdict": "PASS",
+   "repair": null,
+   "author_boxes_rerun": 138708,
+   "author_uncleared": 0,
+   "own_author_radii": {
+    "nodes": 4067,
+    "proved": 1836,
+    "outside": 198,
+    "uncleared": 0
+   },
+   "own_compressed": {
+    "nodes": 17929,
+    "proved": 7936,
+    "outside": 1029,
+    "uncleared": 0
+   },
+   "own_compressed_24bit": {
+    "nodes": 17967,
+    "proved": 7949,
+    "outside": 1035,
+    "uncleared": 0
+   }
+  },
+  "3": {
+   "verdict": "PASS_WITH_REPAIR",
+   "repair": "comment only: state that C2g/C2p is valid for a<=pi/8 (used for a<=a0)",
+   "author_boxes_rerun": 96408,
+   "author_uncleared": 0,
+   "own_author_radii": {
+    "nodes": 3229,
+    "proved": 1335,
+    "outside": 280,
+    "uncleared": 0
+   },
+   "own_compressed": {
+    "nodes": 14097,
+    "proved": 5001,
+    "outside": 2048,
+    "uncleared": 0
+   },
+   "own_compressed_24bit": {
+    "nodes": 14163,
+    "proved": 5021,
+    "outside": 2061,
+    "uncleared": 0
+   }
+  },
+  "4": {
+   "verdict": "PASS",
+   "repair": null,
+   "author_boxes_rerun": 2739812,
+   "author_uncleared": 0,
+   "own_author_radii": {
+    "nodes": 2199,
+    "proved": 1054,
+    "outside": 46,
+    "uncleared": 0
+   },
+   "own_compressed": {
+    "nodes": 4847,
+    "proved": 2176,
+    "outside": 248,
+    "uncleared": 0
+   },
+   "own_compressed_24bit": {
+    "nodes": 6217,
+    "proved": 2195,
+    "outside": 914,
+    "uncleared": 0
+   }
+  },
+  "5": {
+   "verdict": "PASS_WITH_REPAIR",
+   "repair": "write-up only: case split B<90 / B>90 for the 213-term (same repair as Channel H)",
+   "author_boxes_rerun": 4096,
+   "author_uncleared": 0,
+   "own_author_radii": {
+    "nodes": 1,
+    "proved": 1,
+    "outside": 0,
+    "uncleared": 0
+   },
+   "own_compressed": {
+    "nodes": 1,
+    "proved": 1,
+    "outside": 0,
+    "uncleared": 0
+   },
+   "own_compressed_24bit": {
+    "nodes": 1,
+    "proved": 1,
+    "outside": 0,
+    "uncleared": 0
+   }
+  },
+  "6": {
+   "verdict": "PASS",
+   "repair": null,
+   "author_boxes_rerun": 4096,
+   "author_uncleared": 0,
+   "own_author_radii": {
+    "nodes": 1,
+    "proved": 1,
+    "outside": 0,
+    "uncleared": 0
+   },
+   "own_compressed": {
+    "nodes": 1,
+    "proved": 1,
+    "outside": 0,
+    "uncleared": 0
+   },
+   "own_compressed_24bit": {
+    "nodes": 1,
+    "proved": 1,
+    "outside": 0,
+    "uncleared": 0
+   }
+  },
+  "7": {
+   "verdict": "PASS",
+   "repair": null,
+   "author_boxes_rerun": 4126388,
+   "author_uncleared": 0,
+   "own_author_radii": {
+    "nodes": 15653,
+    "proved": 7549,
+    "outside": 278,
+    "uncleared": 0
+   },
+   "own_compressed": {
+    "nodes": 11929,
+    "proved": 5835,
+    "outside": 130,
+    "uncleared": 0
+   },
+   "own_compressed_24bit": {
+    "nodes": 12139,
+    "proved": 5940,
+    "outside": 130,
+    "uncleared": 0
+   }
+  },
+  "8": {
+   "verdict": "PASS",
+   "repair": null,
+   "author_boxes_rerun": 4100,
+   "author_uncleared": 0,
+   "own_author_radii": {
+    "nodes": 31,
+    "proved": 16,
+    "outside": 0,
+    "uncleared": 0
+   },
+   "own_compressed": {
+    "nodes": 45,
+    "proved": 23,
+    "outside": 0,
+    "uncleared": 0
+   },
+   "own_compressed_24bit": {
+    "nodes": 45,
+    "proved": 23,
+    "outside": 0,
+    "uncleared": 0
+   }
+  },
+  "9": {
+   "verdict": "PASS",
+   "repair": null,
+   "author_boxes_rerun": 11290,
+   "author_uncleared": 0,
+   "own_author_radii": {
+    "nodes": 35,
+    "proved": 18,
+    "outside": 0,
+    "uncleared": 0
+   },
+   "own_compressed": {
+    "nodes": 49,
+    "proved": 25,
+    "outside": 0,
+    "uncleared": 0
+   },
+   "own_compressed_24bit": {
+    "nodes": 49,
+    "proved": 25,
+    "outside": 0,
+    "uncleared": 0
+   }
+  },
+  "10": {
+   "verdict": "PASS",
+   "repair": null,
+   "author_boxes_rerun": 5400,
+   "author_uncleared": 0,
+   "own_author_radii": {
+    "nodes": 81,
+    "proved": 41,
+    "outside": 0,
+    "uncleared": 0
+   },
+   "own_compressed": {
+    "nodes": 97,
+    "proved": 49,
+    "outside": 0,
+    "uncleared": 0
+   },
+   "own_compressed_24bit": {
+    "nodes": 97,
+    "proved": 49,
+    "outside": 0,
+    "uncleared": 0
+   }
+  },
+  "11": {
+   "verdict": "PASS",
+   "repair": null,
+   "author_boxes_rerun": 4462,
+   "author_uncleared": 0,
+   "own_author_radii": {
+    "nodes": 113,
+    "proved": 43,
+    "outside": 14,
+    "uncleared": 0
+   },
+   "own_compressed": {
+    "nodes": 115,
+    "proved": 38,
+    "outside": 20,
+    "uncleared": 0
+   },
+   "own_compressed_24bit": {
+    "nodes": 115,
+    "proved": 38,
+    "outside": 20,
+    "uncleared": 0
+   }
+  },
+  "12": {
+   "verdict": "PASS",
+   "repair": null,
+   "author_boxes_rerun": 13510,
+   "author_uncleared": 0,
+   "own_author_radii": {
+    "nodes": 203,
+    "proved": 102,
+    "outside": 0,
+    "uncleared": 0
+   },
+   "own_compressed": {
+    "nodes": 155,
+    "proved": 75,
+    "outside": 3,
+    "uncleared": 0
+   },
+   "own_compressed_24bit": {
+    "nodes": 155,
+    "proved": 75,
+    "outside": 3,
+    "uncleared": 0
+   }
+  },
+  "13": {
+   "verdict": "PASS",
+   "repair": null,
+   "author_boxes_rerun": 269932,
+   "author_uncleared": 0,
+   "own_author_radii": {
+    "nodes": 6729,
+    "proved": 1717,
+    "outside": 1648,
+    "uncleared": 0
+   },
+   "own_compressed": {
+    "nodes": 9231,
+    "proved": 2469,
+    "outside": 2147,
+    "uncleared": 0
+   },
+   "own_compressed_24bit": {
+    "nodes": 13901,
+    "proved": 2596,
+    "outside": 4355,
+    "uncleared": 0
+   }
+  },
+  "14": {
+   "verdict": "PASS",
+   "repair": null,
+   "author_boxes_rerun": 748546,
+   "author_uncleared": 0,
+   "own_author_radii": {
+    "nodes": 1091,
+    "proved": 524,
+    "outside": 22,
+    "uncleared": 0
+   },
+   "own_compressed": {
+    "nodes": 1051,
+    "proved": 522,
+    "outside": 4,
+    "uncleared": 0
+   },
+   "own_compressed_24bit": {
+    "nodes": 1059,
+    "proved": 526,
+    "outside": 4,
+    "uncleared": 0
+   }
+  }
+ },
+ "files": {
+  "iv.h": {
+   "verdict": "PASS",
+   "note": "arithmetic padding proved (margin 1u); transcendental pads measured (>=27x), not proved; independent verifier does not rely on libm"
+  },
+  "ker.h": {
+   "verdict": "PASS"
+  },
+  "ext.cpp": {
+   "verdict": "PASS_WITH_REPAIR",
+   "repair": "write-up only: convexity/degenerate-point argument for the mean-value segment",
+   "author_boxes_rerun": 652764,
+   "uncleared": 0
+  }
+ },
+ "local_execution": {
+  "compiler": "MSVC 14.44 (VS 2022 Build Tools)",
+  "author_total": {
+   "boxes": 8914792,
+   "certified": 4339859,
+   "uncleared": 0
+  },
+  "channel_H_myext": {
+   "full radii": {
+    "boxes": 483858,
+    "certified": 180532,
+    "uncleared": 0,
+    "parts": 32,
+    "seconds": 0.4
+   },
+   "halved radii": {
+    "boxes": 7602178,
+    "certified": 2197990,
+    "uncleared": 0,
+    "parts": 32,
+    "seconds": 3.4
+   }
+  },
+  "own_totals": {
+   "author_radii_double": {
+    "nodes": 588382,
+    "proved": 220077,
+    "outside": 74122,
+    "uncleared": 0,
+    "leaves": 294199,
+    "shell_nodes": 36616
+   },
+   "compressed_double": {
+    "nodes": 143104,
+    "proved": 58598,
+    "outside": 12962,
+    "uncleared": 0,
+    "leaves": 71560,
+    "shell_nodes": 77558
+   },
+   "compressed_grid24_lowdegree": {
+    "nodes": 151138,
+    "proved": 59659,
+    "outside": 15918,
+    "uncleared": 0,
+    "leaves": 75577,
+    "shell_nodes": 83986
+   }
+  }
+ },
+ "lean4_roadmap": {
+  "leaves_double": 71560,
+  "leaves_24bit": 75577,
+  "config": {
+   "w0": 0.6,
+   "w1": 0.36,
+   "a0": 0.27,
+   "ac": 0.13,
+   "al": 1.2,
+   "r0": 0.05,
+   "s0": 0.14,
+   "q0": 0.13,
+   "xf": 0.5
+  },
+  "precision_sweep": {
+   "40": {
+    "valid": true,
+    "nodes": 143154,
+    "leaves": 71585,
+    "open_regions": []
+   },
+   "30": {
+    "valid": true,
+    "nodes": 143478,
+    "leaves": 71747,
+    "open_regions": []
+   },
+   "26": {
+    "valid": true,
+    "nodes": 149062,
+    "leaves": 74539,
+    "open_regions": []
+   },
+   "24": {
+    "valid": true,
+    "nodes": 151138,
+    "leaves": 75577,
+    "open_regions": []
+   },
+   "23": {
+    "valid": true,
+    "nodes": 153800,
+    "leaves": 76908,
+    "open_regions": []
+   },
+   "22": {
+    "valid": true,
+    "nodes": 163362,
+    "leaves": 81689,
+    "open_regions": []
+   },
+   "21": {
+    "valid": false,
+    "nodes": 803234,
+    "leaves": 393565,
+    "open_regions": [
+     13,
+     15,
+     16
+    ]
+   }
+  },
+  "cost_24bit": {
+   "interval_mul_div_total": 697139852,
+   "per_node": 4613,
+   "inside_elementary_functions": 544816912,
+   "spent_on_leaves": 308893099,
+   "per_leaf": 4087,
+   "nodes": 151138,
+   "leaves": 75577,
+   "open_regions": []
+  },
+  "bottleneck": "interval operations per leaf, mostly trig enclosures; kernel speed not benchmarked",
+  "counts_are": "achieved upper bounds, not proven minima"
+ }
+}
