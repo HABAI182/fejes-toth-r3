@@ -13,3 +13,6 @@ duet_referee/
 *.pdb
 *.ilk
 *.log
+*.npz
+*.tar.gz
+
