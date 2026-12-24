@@ -425,8 +425,7 @@ lemma le_tailBound {k : ℕ} (hx : |x| ≤ 4) : |x| ^ k / k.factorial * 2 ^ B �
   have hf : (0 : ℝ) < k.factorial := by positivity
   have h2 : (4 : ℝ) ^ k * 2 ^ B / k.factorial ≤ tailBound B k := by
     have h3 : 4 ^ k * 2 ^ B < (4 ^ k * 2 ^ B / k.factorial + 1) * k.factorial := by
-      rw [mul_comm]
-      exact Nat.lt_mul_div_succ _ k.factorial_pos
+      exact (Nat.lt_mul_div_succ _ k.factorial_pos).trans_eq (mul_comm _ _)
     rw [div_le_iff₀ hf, tailBound]
     exact_mod_cast h3.le
   refine le_trans ?_ h2
@@ -869,8 +868,10 @@ private lemma acute_sound {z : ℤ} (h : acute B z = true) :
 
 private lemma acute_small {z : ℤ} (h : acute B z = true) : (pt z).small B = true := by
   have := one_pos B
-  simp only [acute, small, pt, Bool.and_eq_true, decide_eq_true_eq] at h ⊢
-  constructor <;> linarith [h.1, h.2]
+  simp only [acute, Bool.and_eq_true, decide_eq_true_eq] at h
+  have h1 : -(4 * one B) ≤ z := by linarith [h.1]
+  have h2 : z ≤ 4 * one B := by linarith [h.2]
+  simp [small, pt, h1, h2]
 
 private lemma le_of_hi_le_lo {y : ℝ} (hx : I.Mem B x) {J : DIv} (hy : J.Mem B y)
     (h : I.hi ≤ J.lo) : x ≤ y :=
@@ -1024,9 +1025,10 @@ def linD (B : ℕ) (p q : ℤ) (W : DIv) : DIv := (ofInt B p).add (smul (q - p) 
 lemma linD_sound {T : ℕ → ℤ} {k : ℕ} (hk : k < 8) (hW : W.Mem B w) (h0 : 0 ≤ w) (h1 : w ≤ 1) :
     (linD B (T k) (T (k + 1)) W).Mem B (lin T (k + w)) := by
   have h := add_sound (ofInt_sound (T k)) (smul_sound (T (k + 1) - T k) hW)
-  rw [lin_cell T hk h0 h1]
-  convert h using 1
-  push_cast; ring
+  have e : (1 - w) * (T k : ℝ) + w * T (k + 1) = T k + ((T (k + 1) - T k : ℤ) : ℝ) * w := by
+    push_cast; ring
+  rw [lin_cell T hk h0 h1, e]
+  exact h
 
 /-- `1 - x`. -/
 def compl (B : ℕ) (I : DIv) : DIv := (ofInt B 1).sub I
@@ -1041,9 +1043,11 @@ def brD (B : ℕ) (P Q : DIv) : DIv :=
 
 lemma brD_sound (hu : U.Mem B u) (hv : V.Mem B v) : (brD B U V).Mem B (br u v) := by
   have h := min_sound (mul_sound hu (compl_sound hv)) (mul_sound hv (compl_sound hu))
-  convert h using 1
-  rw [br, ← min_sub_sub_right]
-  congr 1 <;> ring
+  have e : br u v = Min.min (u * (1 - v)) (v * (1 - u)) := by
+    rw [br, ← min_sub_sub_right]
+    congr 1 <;> ring
+  rw [e]
+  exact h
 
 /-- Bilinear interpolation. -/
 def bilin (B : ℕ) (U V X₀₀ X₀₁ X₁₀ X₁₁ : DIv) : DIv :=
@@ -1105,8 +1109,11 @@ theorem evalCell_sound {i j k : ℕ} (hi : i < 4) (hj : j < 4) (hk : k < 8) (hU 
       by_cases h : i ≤ 1
       · simp [h, hs.1 h]
       · simp [h, mt hs.2 h]
-    simp only [hs', if_true, turn, hs, hsg]
-    convert bridge (T := tabC (lay i) (lay j)) (T' := tabR (lay i) (lay j)) hk hW hw0 hw1 using 1
+    have b := bridge (T := tabC (lay i) (lay j)) (T' := tabR (lay i) (lay j)) hk hW hw0 hw1
+    have ht : turn i j ((k : ℝ) + w) = k + w := by rw [turn, ite_eq_left hs]
+    rw [ht, hsg]
+    simp only [hs', ite_true]
+    refine (congrArg _ ?_).mp b
     push_cast; ring
   · have hs' : decide ((i ≤ 1) = (j ≤ 1)) = false :=
       decide_eq_false fun h => hs (iff_of_eq h)
@@ -1120,10 +1127,12 @@ theorem evalCell_sound {i j k : ℕ} (hi : i < 4) (hj : j < 4) (hk : k < 8) (hU 
           exact hs ⟨fun a => absurd a h, fun a => absurd a h'⟩
         simp [h, h']
     have ht : turn i j ((k : ℝ) + w) = ((7 - k : ℕ) : ℝ) + (1 - w) := by
-      rw [turn, if_neg hs, Nat.cast_sub (by omega)]; push_cast; ring
-    simp only [hs', Bool.false_eq_true, if_false, ht, hsg]
-    convert neg_sound (bridge (T := tabC (lay i) (lay j)) (T' := tabR (lay i) (lay j))
-      (by omega : 7 - k < 8) (compl_sound hW) (by linarith) (by linarith)) using 1
+      rw [turn, ite_eq_right hs, Nat.cast_sub (by omega)]; push_cast; ring
+    have b := neg_sound (bridge (T := tabC (lay i) (lay j)) (T' := tabR (lay i) (lay j))
+      (by omega : 7 - k < 8) (compl_sound hW) (by linarith) (by linarith))
+    rw [ht, hsg]
+    simp only [hs', Bool.false_eq_true, ite_false]
+    refine (congrArg _ ?_).mp b
     push_cast; ring
 
 /-- The local coordinate of an interval in cell `i`, cut to `[0, 1]`. -/
@@ -1137,8 +1146,8 @@ lemma localD_sound {I : DIv} {i : ℕ} (h : I.Mem B (i + u)) (h0 : 0 ≤ u) (h1 
   · rw [Int.cast_zero]; exact mul_nonneg h0 (pow_pos' B).le
   · rw [cast_one]; exact mul_le_of_le_one_left (pow_pos' B).le h1
 
-/-- **Integer kernel evaluator**: an enclosure of `6000 / π` times the kernel, from enclosures of the
-two sides and of the angle in cell units.  All cells which meet the box are visited. -/
+/-- **Integer kernel evaluator**: an enclosure of `6000 / π` times the kernel, from enclosures of
+the two sides and of the angle in cell units.  All cells which meet the box are visited. -/
 def evalKernelDIv (B : ℕ) (I J D : DIv) : DIv :=
   overCells 3 (one B) I fun i => overCells 3 (one B) J fun j => overCells 7 (one B) D fun k =>
     evalCell B i j k (localD B I i) (localD B J j) (localD B D k)
@@ -1185,9 +1194,12 @@ theorem evalKernelPi_kernel {I J D : DIv} {x y z : E3} (hI : I.Mem B (side x y))
   have h := divNat_sound (k := 6000) (by norm_num) (mul_sound piD_sound
     (evalKernelDIv_kernel hI hJ hD))
   have hpi := Real.pi_ne_zero
-  convert h using 1
-  push_cast
-  field_simp
+  have e : kernel x y z =
+      Real.pi * (6000 / Real.pi * kernel x y z) / ((6000 : ℕ) : ℝ) := by
+    push_cast
+    field_simp
+  rw [e]
+  exact h
 
 end Kernel
 

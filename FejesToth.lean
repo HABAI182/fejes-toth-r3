@@ -16,3 +16,8 @@ public import FejesToth.EqualityTriples
 public import FejesToth.KernelContinuity
 public import FejesToth.EqualitySupport
 public import FejesToth.EqualityMeasures
+public import FejesToth.SphericalTrig
+public import FejesToth.TrigMonotone
+public import FejesToth.Coverage
+public import FejesToth.ClusterProof
+public import FejesToth.DyadicInterval
