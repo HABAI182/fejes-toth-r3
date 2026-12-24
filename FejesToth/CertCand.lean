@@ -7,7 +7,7 @@ public import FejesToth.TriangleFlow
 /-!
 # Minimal triangles and their variations
 
-`Cand` describes a triangle of least negative deficit on one of the surfaces
+`Cand` describes a triangle of least deficit, at most zero, on one of the surfaces
 `0`: generic, `1`: `a = b`, `2`: `c = b`, `3`: `c = π - b`, `4`: `b = π / 2`.
 The sides are moved with constant rates along the surface; `Cand.flow`, `Cand.flow_one` and
 `Cand.flow_four` say that a positive certified derivative contradicts minimality.
@@ -64,14 +64,14 @@ def Shp (side : Bool) (surf : ℕ) (a b c : ℝ) : Prop :=
 /-- The sign is `-1` if and only if the side `c` is obtuse. -/
 def SideOf (side : Bool) (c : ℝ) : Prop := if side = true then π / 2 < c else c < π / 2
 
-/-- A triangle of least negative deficit on a surface. -/
+/-- A triangle of least deficit on a surface, the deficit being at most zero. -/
 structure Cand (side : Bool) (surf : ℕ) (a b c A B C : ℝ) : Prop where
   sph : Sph a b c A B C
   shp : Shp side surf a b c
   hs : SideOf side c
   ord1 : surf = 1 → if side = true then c ≤ π - b else b ≤ c
   ord4 : surf = 4 → a ≤ c
-  neg : triS side a b c A B C < 0
+  neg : triS side a b c A B C ≤ 0
   min : ∀ x y z : E3, ‖x‖ = 1 → ‖y‖ = 1 → ‖z‖ = 1 → triS side a b c A B C ≤ deficit x y z
 
 /-- Consequences of the position in cell units. -/

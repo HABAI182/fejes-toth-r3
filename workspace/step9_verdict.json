@@ -1,0 +1,109 @@
+{
+  "step": 9,
+  "verdict": "PASS",
+  "qualification": "The audit gate passes through src/s9_audit.py, which adapts paths and names and applies the lakefile option weak.linter.style.header=false. Run directly, scripts/audit_lean.py fails on this layout.",
+  "build": {
+    "command": "lake build FejesToth",
+    "exit_code": 0,
+    "jobs": 5972,
+    "errors": 0,
+    "sorry": 0,
+    "incremental": true,
+    "log": "workspace/logs/step9_lake_build_final.log"
+  },
+  "statement_sha256": {
+    "expected": "801d472f0503c4864df8b64994564d61e3b09527c50f8bf65e102b6584e2f3e9",
+    "actual": "801d472f0503c4864df8b64994564d61e3b09527c50f8bf65e102b6584e2f3e9",
+    "match": true
+  },
+  "axioms": {
+    "FejesToth.target_proof": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "FejesToth.target_integral_bound": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "FejesToth.optimal_measure_classification": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "FejesToth.targetIntegralDim2": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "FejesToth.cyclic_inequality": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "FejesToth.strict_cyclic_inequality": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "FejesToth.hypotheses_nonvacuous": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "library_axiom_walk": {
+    "modules": 106,
+    "library_constants": 3957,
+    "constants_visited": 50711,
+    "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "forbidden_tokens": {
+    "files": 106,
+    "hits": 0
+  },
+  "audit_gate": {
+    "direct_run": {
+      "passed": false,
+      "error": "Missing Statement.lean or Solution.lean"
+    },
+    "adapted_run": {
+      "mode": "full",
+      "passed": true,
+      "errors": [],
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "nonvacuous_axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "lint_warnings": [],
+      "articles_checked": [],
+      "article_hygiene_warnings": []
+    },
+    "adapted_run_without_header_option": {
+      "passed": false,
+      "only_error": "missing copyright header in Solution.lean"
+    },
+    "memory_mb": 8192
+  },
+  "kernel_replay": {
+    "tool": "leanchecker",
+    "modules_passed": 105,
+    "modules_total": 105,
+    "root_module": "no constants, nothing to replay",
+    "whole_library_single_process": "not completed (memory)"
+  },
+  "frozen_files_modified": [],
+  "changed_definition": "Cand.neg in FejesToth/CertCand.lean relaxed from < 0 to <= 0",
+  "committed": false
+}

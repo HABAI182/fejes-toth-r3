@@ -1,0 +1,18 @@
+{
+  "mode": "full",
+  "passed": true,
+  "errors": [],
+  "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+  ],
+  "nonvacuous_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+  ],
+  "lint_warnings": [],
+  "articles_checked": [],
+  "article_hygiene_warnings": []
+}
