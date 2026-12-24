@@ -100,9 +100,9 @@ def cofTree : Tr := (.node (.node (.node (.node (.leaf 0x7da0826081b06b6084e0683
  (.leaf 0x7da08260851090e081e094108b3081707da0826086c095308390986089807d207da0826081e09410851090e08b3081707da082608390986086c0953089807d2084387e2887b8892886f88d188b60761084387e2886e08e50862092408c3870e884387e2886f88d1887b889288b60761084387e288620924086e08e508c3870e87bf882308b607dc888a8847089b06c607bf882308f207f308c6885d885f06af87bf8823088a884708b607dc889b06c607bf882308c6885d88f207f3085f06af880c0817082987b3089407b3083d0689080c0817083a07b908a487b9082c8683080c0817089407b3082987b3083d0689080c081708a487b9083a07b9082c868307a8486ec7d687dc887d073606b207d707a8486ec811c7a748b84700c676c80c47a8486ec87d073607d687dc86b207d707a8486ec8b84700c811c7a74676c80c483d8831472a88b2085c86d9867e0959083d883147110896484306bdc6978974c83d8831485c86d9872a88b2067e0959083d8831484306bdc711089646978974c7eec8428756c95b482f86aa06ab0aae07eec842875fc9368838868546a20ad2c7eec842882f86aa0756c95b46ab0aae07eec84288388685475fc93686a20ad2c8428800079c49bf0839067106f60bb808428800077789bf08144671071acbb80842880008390671079c49bf06f60bb80842880008144671077789bf071acbb80)))))
 
 
-/-- floor of `2 ^ 30 sin (k π / 8192)`, `k ≤ 4096` -/
+/-- floor of `2 ^ 30 sin (k π / 8192)` for `k ≤ 4096`, and `2 ^ 30` beyond -/
 def sn (k : Nat) : Int :=
-  bif Nat.beq k 4096 then U else Int.ofNat (((sinTree.get 8 (k / 256)) >>> (30 * (k % 256))) % 1073741824)
+  bif Nat.ble 4096 k then U else Int.ofNat (((sinTree.get 8 (k / 256)) >>> (30 * (k % 256))) % 1073741824)
 def sinG (X : Gv) : Iv :=
   bif Nat.ble X.hi 4096 then mk (sn X.lo) (Int.add (sn X.hi) 1)
   else bif Nat.ble 4096 X.lo then mk (sn (8192 - X.hi)) (Int.add (sn (8192 - X.lo)) 1)
@@ -241,7 +241,7 @@ def leaf (lam side : Bool) (surf : Nat) (P B C0 : Gv) (code : Nat) : Bool :=
   let b : Gv := bif Nat.beq surf 3 then e else B
   let C : Gv := bif Nat.beq surf 2 then ⟨hn code 2, hn code 3⟩ else C0
   bif Nat.beq kind 3 then -- frame or cluster
-    (bif Nat.beq surf 1 then Nat.ble 3994 b.lo else Nat.ble 3994 a.lo) ||
+    (bif Nat.beq surf 1 then Nat.ble 3994 b.lo else !lam && Nat.ble 3994 a.lo) ||
     (Nat.ble a.hi 417 && (match surf with
       | 0 => !side && !lam && Nat.ble 3679 b.lo && Nat.ble C.hi 4433
       | 2 => !lam && Nat.ble 3679 b.lo
@@ -255,12 +255,14 @@ def leaf (lam side : Bool) (surf : Nat) (P B C0 : Gv) (code : Nat) : Bool :=
   let N := (Sb.mul ca).sub (cb.mul (Sa.mul cC))
   let N2 := (Sa.mul cb).sub (ca.mul (Sb.mul cC))
   bif Nat.beq kind 0 then
-    !lam && Nat.beq surf 0 && Nat.ble b.hi a.lo || Nat.beq surf 2 && Nat.ble b.hi a.lo ||
-    Nat.beq surf 3 && Nat.ble 4096 a.lo ||
-    (Nat.ble surf 1 && (bif side then nonneg cs.lo else nonneg (Int.neg cs.hi))) ||
-    (Nat.ble surf 1 && (pos (Int.sub cs.lo cb.hi) || pos (Int.sub (Int.neg cb.hi) cs.hi))) ||
-    Nat.beq surf 4 && pos (Int.sub cs.lo ca.hi) ||
-    pos (Int.neg N.hi) || (!Nat.beq surf 4 && pos (Int.neg N2.hi))
+    -- the fields `e` and `C` of the code are not checked here, so they must not be used
+    !lam && (Nat.beq surf 0 || Nat.beq surf 2) && Nat.ble b.hi a.lo ||
+    !lam && Nat.beq surf 3 && Nat.ble 4096 a.lo ||
+    (Nat.beq surf 1 || !lam && (Nat.beq surf 0 || Nat.beq surf 4)) &&
+      ((Nat.ble surf 1 && (bif side then nonneg cs.lo else nonneg (Int.neg cs.hi))) ||
+      (Nat.ble surf 1 && (pos (Int.sub cs.lo cb.hi) || pos (Int.sub (Int.neg cb.hi) cs.hi))) ||
+      Nat.beq surf 4 && pos (Int.sub cs.lo ca.hi) ||
+      pos (Int.neg N.hi) || (!Nat.beq surf 4 && pos (Int.neg N2.hi)))
   else
   let A : Gv := ⟨hn code 0, hn code 1⟩
   let Bh : Gv := bif Nat.beq surf 1 then A else ⟨hn code 2, hn code 3⟩
@@ -285,7 +287,7 @@ def leaf (lam side : Bool) (surf : Nat) (P B C0 : Gv) (code : Nat) : Bool :=
       (Nat.beq b.hi 4096 || pos (((sinG (pt b.hi)).mul s).sub ((cosG (pt b.hi)).mul t)).lo) && pos (((cosG (pt b.lo)).mul t).sub ((sinG (pt b.lo)).mul s)).lo
     else bif lam && !Nat.beq surf 1 then
       let s := Sa.mul sb
-      Nat.ble a.hi 4096 && pos ((sinG (pt a.hi)).sub s).lo && (Nat.beq a.lo 0 || pos (s.sub (sinG (pt a.lo))).lo)
+      Nat.ble a.lo a.hi && Nat.ble a.hi 4096 && pos ((sinG (pt a.hi)).sub s).lo && (Nat.beq a.lo 0 || pos (s.sub (sinG (pt a.lo))).lo)
     else true
   let okc := bif Nat.beq surf 2 || Nat.beq surf 3 then true else
       let t := bif Nat.beq surf 1 then 1 else 0
@@ -315,10 +317,12 @@ def leaf (lam side : Bool) (surf : Nat) (P B C0 : Gv) (code : Nat) : Bool :=
     let d1 := bif side then d1.neg else d1
     let d2 := bif side then d2.neg else d2
     let R1 : Rate := bif Nat.beq surf 4 then ⟨false, dc1, ⟨0, 0⟩, d1⟩ else ⟨qb, β, dc1, d1⟩
-    (!Nat.beq surf 2 || pos sB.lo) && ((qa && qb) || pos sc.lo) && pos Sc.lo && (qa || (pos sa.lo && pos Sa.lo)) &&
+    (!Nat.beq surf 2 || pos sB.lo) && (!Nat.beq surf 3 || pos (one.add cA).lo) && ((qa && qb) || pos sc.lo) && pos Sc.lo && (qa || (pos sa.lo && pos Sa.lo)) &&
     pos (Int.add (total side surf X (some R1) (some ⟨qa, α, dc1, d2⟩) (some ⟨qa, α, β, d3⟩)) (Int.mul (Int.mul 6000 ((α.add β).add dc1).lo) 1048576))
 
 def len (k : Nat) : Nat := match k with | 0 => 3 | 2 => 136 | _ => 115
+/-- the split point lies strictly inside the side to be split -/
+def ins (X : Gv) (z : Nat) : Bool := Nat.blt X.lo z && Nat.blt z X.hi
 /-- traversal of a certificate tree; the result is the next position, or `0` -/
 def run (lf : Gv → Gv → Gv → Nat → Bool) (lam : Bool) (K : Nat) : Nat → Gv → Gv → Gv → Nat → Nat
   | 0, _, _, _, _ => 0
@@ -326,24 +330,24 @@ def run (lf : Gv → Gv → Gv → Nat → Bool) (lam : Bool) (K : Nat) : Nat �
     bif Nat.blt (code % 8) 4 then bif lf P B C code then p + len (code % 8) else 0 else
     seqN (code / 32 % 8192) fun z =>
     match code / 8 % 4 with
-    | 0 => seqN (run lf lam K n ⟨P.lo, z⟩ B C (p + 18)) fun q => bif Nat.beq q 0 then 0 else
+    | 0 => bif !ins P z then 0 else seqN (run lf lam K n ⟨P.lo, z⟩ B C (p + 18)) fun q => bif Nat.beq q 0 then 0 else
         seqN (run lf lam K n ⟨z, P.hi⟩ B C q) fun q => bif Nat.beq q 0 || lam || !Nat.beq (z % 1024) 0 then q else
         run lf lam K n ⟨z, z⟩ B C q
-    | 1 => seqN (run lf lam K n P ⟨B.lo, z⟩ C (p + 18)) fun q => bif Nat.beq q 0 then 0 else
+    | 1 => bif !ins B z then 0 else seqN (run lf lam K n P ⟨B.lo, z⟩ C (p + 18)) fun q => bif Nat.beq q 0 then 0 else
         seqN (run lf lam K n P ⟨z, B.hi⟩ C q) fun q => bif Nat.beq q 0 || !Nat.beq (z % 1024) 0 then q else
         run lf lam K n P ⟨z, z⟩ C q
-    | _ => seqN (run lf lam K n P B ⟨C.lo, z⟩ (p + 18)) fun q => bif Nat.beq q 0 then 0 else
+    | _ => bif !ins C z then 0 else seqN (run lf lam K n P B ⟨C.lo, z⟩ (p + 18)) fun q => bif Nat.beq q 0 then 0 else
         seqN (run lf lam K n P B ⟨z, C.hi⟩ q) fun q => bif Nat.beq q 0 || !Nat.beq (z % 1024) 0 then q else
         run lf lam K n P B ⟨z, z⟩ q
 
 /-- the boxes covered by certificates: accepted subtrees, glued along splits -/
 inductive Cov (lf : Gv → Gv → Gv → Nat → Bool) (lam : Bool) : Gv → Gv → Gv → Prop
   | run (n K p : Nat) (P B C : Gv) (h : Nat.beq (run lf lam K n P B C p) 0 = false) : Cov lf lam P B C
-  | s0 (a b z : Nat) (B C : Gv) (h1 : Cov lf lam ⟨a, z⟩ B C) (h2 : Cov lf lam ⟨z, b⟩ B C)
+  | s0 (a b z : Nat) (B C : Gv) (h0 : ins ⟨a, b⟩ z = true) (h1 : Cov lf lam ⟨a, z⟩ B C) (h2 : Cov lf lam ⟨z, b⟩ B C)
       (h3 : (!lam && Nat.beq (z % 1024) 0) = true → Cov lf lam ⟨z, z⟩ B C) : Cov lf lam ⟨a, b⟩ B C
-  | s1 (a b z : Nat) (P C : Gv) (h1 : Cov lf lam P ⟨a, z⟩ C) (h2 : Cov lf lam P ⟨z, b⟩ C)
+  | s1 (a b z : Nat) (P C : Gv) (h0 : ins ⟨a, b⟩ z = true) (h1 : Cov lf lam P ⟨a, z⟩ C) (h2 : Cov lf lam P ⟨z, b⟩ C)
       (h3 : Nat.beq (z % 1024) 0 = true → Cov lf lam P ⟨z, z⟩ C) : Cov lf lam P ⟨a, b⟩ C
-  | s2 (a b z : Nat) (P B : Gv) (h1 : Cov lf lam P B ⟨a, z⟩) (h2 : Cov lf lam P B ⟨z, b⟩)
+  | s2 (a b z : Nat) (P B : Gv) (h0 : ins ⟨a, b⟩ z = true) (h1 : Cov lf lam P B ⟨a, z⟩) (h2 : Cov lf lam P B ⟨z, b⟩)
       (h3 : Nat.beq (z % 1024) 0 = true → Cov lf lam P B ⟨z, z⟩) : Cov lf lam P B ⟨a, b⟩
 
 end FejesToth.Chk

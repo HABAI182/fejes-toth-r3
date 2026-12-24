@@ -21,3 +21,5 @@ public import FejesToth.TrigMonotone
 public import FejesToth.Coverage
 public import FejesToth.ClusterProof
 public import FejesToth.DyadicInterval
+public import FejesToth.CertSinTable
+public import FejesToth.CertTablesSound

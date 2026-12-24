@@ -26,7 +26,7 @@ def term(m,x):
     if x.sh is not None: return NAME[id(x)]
     d,z=x.n[1],x.n[2]; rest=' '.join('_' for _ in range(2)); c=[term(m,y) for y in x.ch]
     h3=f'(fun _ => {c[2]})' if len(c)==3 else '(fun h => Bool.noConfusion h)'
-    return f'(.s{d} _ _ {z} _ _\n {c[0]}\n {c[1]}\n {h3})'
+    return f'(.s{d} _ _ {z} _ _ rfl\n {c[0]}\n {c[1]}\n {h3})'
 for m in range(9):
     t=trees[m]; T=term(m,t); o.append(f'theorem region{m} : Cov {lf(m)} {L(m)} {gv(t.box)} :=\n  {T}\n')
 o.append('end FejesToth.Chk\n'); open(os.path.join(OUT,'Cover.lean'),'w',encoding='utf-8',newline='\n').write('\n'.join(o))
