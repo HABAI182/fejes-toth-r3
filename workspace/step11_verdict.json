@@ -1,0 +1,35 @@
+{
+  "step": 11,
+  "verdict": "PASS_WITH_OPEN_ITEMS",
+  "main_theorem": "FejesToth.NoGo.no_three_point_kernel : forall d, 4 <= d -> not exists K, IsThreePointKernel d K",
+  "unconditional": true,
+  "gleason_assumed": false,
+  "non_vacuity": "FejesToth.NoGo.three_point_kernel_iff (for d >= 3 a kernel exists iff d = 3)",
+  "scope": "rules out exact three-point certificates; does not decide the bound itself for d >= 4",
+  "build": {"target": "FejesToth.NoGoDim4", "errors": 0, "warnings_in_new_files": 0},
+  "existing_library_build": "success",
+  "new_lean_files": 27,
+  "FORBIDDEN_HITS": 0,
+  "axioms": ["propext", "Classical.choice", "Quot.sound"],
+  "leanchecker": {"passed": 26, "total_with_declarations": 26},
+  "statement_sha256": "801d472f0503c4864df8b64994564d61e3b09527c50f8bf65e102b6584e2f3e9",
+  "statement_unchanged": true,
+  "tracked_files_modified": 0,
+  "phase1": {
+    "verify4": "PASS",
+    "partA_J_test1": "PASS",
+    "partA_J_test2": "PASS via mpmath shim, not run with flint",
+    "partA_main": "NOT RUN (flint missing)",
+    "independent_modes_check": "PASS"
+  },
+  "open_items": {
+    "paper_checker_working_tree": {
+      "passed": 56,
+      "failed": 2,
+      "failures": ["module counts", "file map of the paper lists every module"],
+      "cause": "the checker counts all .lean files below FejesToth/ recursively, including the new directory",
+      "clean_export_of_HEAD": "58/58"
+    },
+    "flint": "not installed; partA.py main program not run"
+  }
+}

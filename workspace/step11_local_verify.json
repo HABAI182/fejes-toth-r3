@@ -1,0 +1,174 @@
+{
+ "verify4.py kernel4_w14.npz": {
+  "status": "PASS",
+  "stdout": [
+   "quadruples 60261: max |slack| on 317 equality quadruples 2.2e-09 ; min slack on the rest 0.000774",
+   "PSD on 90 random points for each of 14 fixed pairs: smallest eigenvalue/trace -3.3e-17 ; symmetry defect 2.2e-15"
+  ]
+ },
+ "partA_J.py TEST 1 (native run)": {
+  "status": "PASS",
+  "stdout": [
+   "TEST 1  linear algebra: equality on supports + K_x mu=0, crosses in a plane and d-2 perpendicular lines",
+   " d=4 step 15.00  no Gleason : free parameters 2, residual 2e-14, undetermined values 126, determined 30, max |J4,J5 - solution| 9e-15",
+   "                  with J2    : free parameters 0, residual 1e-14, undetermined values 0, determined 156, max |J4,J5 - solution| 8e-15",
+   " d=4 step 11.25  no Gleason : free parameters 3, residual 2e-14, undetermined values 236, determined 36, max |J4,J5 - solution| 8e-15",
+   "                  with J2    : free parameters 0, residual 2e-14, undetermined values 0, determined 272, max |J4,J5 - solution| 3e-14",
+   " d=5 step 15.00  no Gleason : free parameters 2, residual 3e-14, undetermined values 126, determined 30, max |J4,J5 - solution| 1e-14",
+   "                  with J2    : free parameters 0, residual 1e-14, undetermined values 0, determined 156, max |J4,J5 - solution| 9e-15",
+   " d=5 step 11.25  no Gleason : free parameters 3, residual 8e-14, undetermined values 236, determined 36, max |J4,J5 - solution| 1e-13",
+   "                  with J2    : free parameters 0, residual 5e-14, undetermined values 0, determined 272, max |J4,J5 - solution| 5e-14",
+   " d=6 step 15.00  no Gleason : free parameters 2, residual 4e-14, undetermined values 126, determined 30, max |J4,J5 - solution| 1e-14",
+   "                  with J2    : free parameters 0, residual 2e-14, undetermined values 0, determined 156, max |J4,J5 - solution| 2e-14",
+   " d=6 step 11.25  no Gleason : free parameters 3, residual 2e-14, undetermined values 236, determined 36, max |J4,J5 - solution| 3e-14",
+   "                  with J2    : free parameters 0, residual 5e-14, undetermined values 0, determined 272, max |J4,J5 - solution| 9e-14"
+  ]
+ },
+ "partA_J.py native run, TEST 2": {
+  "status": "NOT RUN NATIVELY",
+  "reason": "import partA needs python-flint, which is not installed (ModuleNotFoundError)"
+ },
+ "partA_J.py TEST 2 + partA.total (unmodified source, flint replaced by workspace/s11_run/shim/flint.py on mpmath.iv)": {
+  "status": "PASS",
+  "total_d4": "-0.00132867187035545231 +/- 4.92e-89",
+  "slope": "-0.000335149743634899175 +/- 1.05e-88",
+  "affine": true,
+  "test2_max_diff": 1.5987211554602254e-14
+ },
+ "partA.py __main__": {
+  "status": "NOT RUN",
+  "reason": "needs flint; replaced by workspace/s11_run/modes.py"
+ },
+ "independent certificate check (workspace/s11_run/modes.py, pure-integer intervals)": {
+  "status": "PASS",
+  "gamma_terms": 20,
+  "modes_checked": 3000,
+  "min_det_over_trace": 0.00018769051898488126,
+  "worst_mode": 14,
+  "laplace_tail_closes_from": 1598,
+  "tail_ok_1601": true,
+  "terms": [
+   [
+    0,
+    0,
+    "-0.0038198375433473895846",
+    5524
+   ],
+   [
+    0,
+    0,
+    "0.9961655712977950442",
+    -2762
+   ],
+   [
+    0,
+    0,
+    "-0.043864455308249034151",
+    4154
+   ],
+   [
+    0,
+    1,
+    "0.036083637864776220834",
+    4154
+   ],
+   [
+    0,
+    1,
+    "0.99617051744692417193",
+    -4154
+   ],
+   [
+    0,
+    1,
+    "-0.0039734570751041008392",
+    6114
+   ],
+   [
+    1,
+    1,
+    "0.99616318144897087005",
+    -3057
+   ],
+   [
+    1,
+    0,
+    "-0.0039728369633574142465",
+    11664
+   ],
+   [
+    0,
+    0,
+    "0.99585289670721643465",
+    -5832
+   ],
+   [
+    1,
+    0,
+    "-0.04248126733938628787",
+    2050
+   ],
+   [
+    1,
+    1,
+    "0.034387819345296712207",
+    2050
+   ],
+   [
+    0,
+    1,
+    "0.99585774543262682595",
+    -2050
+   ],
+   [
+    1,
+    0,
+    "0.96133857020396110171",
+    60654
+   ],
+   [
+    1,
+    1,
+    "-0.0041326095576447355567",
+    9610
+   ],
+   [
+    1,
+    1,
+    "0.99585031198059932783",
+    -4805
+   ],
+   [
+    0,
+    0,
+    "0.083672039851582990724",
+    -10369
+   ],
+   [
+    0,
+    1,
+    "0.079888127902276239504",
+    -20738
+   ],
+   [
+    0,
+    1,
+    "0.083392669603297422036",
+    -6618
+   ],
+   [
+    1,
+    1,
+    "0.079595294967597287985",
+    -3309
+   ],
+   [
+    1,
+    1,
+    "0.083100928620108192007",
+    -9018
+   ]
+  ]
+ },
+ "Y0+-Ypi positive definite (exact integers)": true
+}
