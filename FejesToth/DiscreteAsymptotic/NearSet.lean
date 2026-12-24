@@ -51,6 +51,10 @@ theorem violating_structure
           ∀ δ > 0, ∀ᶠ n in (l : Filter ℕ), ∀ a, ∃ i, |(inner ℝ (b i) (x n a : E3) : ℝ)| < δ) ∨
         (∃ e : E3, ‖e‖ = 1 ∧ (μ : Measure Sphere2).real (poles e) = 1 / 3 ∧
           (μ : Measure Sphere2).real (equator e) = 2 / 3 ∧
+          (∃ J : E3 ≃ₗᵢ[ℝ] E3, IsQuarterTurn e J ∧
+            ∀ A : Set E3, MeasurableSet A → (∀ v ∈ A, -v ∈ A) →
+              (μ : Measure Sphere2) (equator e ∩ {v | J (v : E3) ∈ A}) =
+                (μ : Measure Sphere2) (equator e ∩ {v | (v : E3) ∈ A})) ∧
           (∀ v : E3, ‖v‖ = 1 → potential (μ : Measure Sphere2) v = Real.pi / 3 →
             v = e ∨ v = -e ∨ (inner ℝ e v : ℝ) = 0) ∧
           ∀ δ > 0, ∀ᶠ n in (l : Filter ℕ), ∀ a,
@@ -73,8 +77,8 @@ theorem violating_structure
     have := hn a
     simp only [not_forall, not_le] at this
     exact this
-  · rintro ⟨e, he, hp, hq, hmax⟩
-    refine ⟨e, he, hp, hq, hmax, fun δ hδ => ?_⟩
+  · rintro ⟨e, he, hp, hq, hJ, hmax⟩
+    refine ⟨e, he, hp, hq, hJ, hmax, fun δ hδ => ?_⟩
     have hK : IsClosed {v : Sphere2 | δ ≤ |(inner ℝ e (v : E3) : ℝ)| ∧
         |(inner ℝ e (v : E3) : ℝ)| ≤ 1 - δ} :=
       (isClosed_le continuous_const (hci _)).inter (isClosed_le (hci _) continuous_const)

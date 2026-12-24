@@ -51,12 +51,14 @@ theorem mixture_dichotomy {μ : Measure S2} [IsProbabilityMeasure μ] (h : IsFra
     (∃ b : OrthonormalBasis (Fin 3) ℝ E3, (∀ i, μ.real (poles (b i)) = 1 / 3) ∧
       ∀ x : E3, ‖x‖ = 1 → potential μ x = Real.pi / 3 → ∃ i, (inner ℝ (b i) x : ℝ) = 0) ∨
     (∃ e : E3, ‖e‖ = 1 ∧ μ.real (poles e) = 1 / 3 ∧ μ.real (equator e) = 2 / 3 ∧
+      (∃ J : E3 ≃ₗᵢ[ℝ] E3, IsQuarterTurn e J ∧ ∀ A : Set E3, MeasurableSet A → (∀ v ∈ A, -v ∈ A) →
+        μ (equator e ∩ {v | J (v : E3) ∈ A}) = μ (equator e ∩ {v | (v : E3) ∈ A})) ∧
       ∀ x : E3, ‖x‖ = 1 → potential μ x = Real.pi / 3 →
         x = e ∨ x = -e ∨ (inner ℝ e x : ℝ) = 0) := by
   obtain ⟨e, he, hp, hq, J, hJ, hinv⟩ := h
   by_cases hc : ∀ x : E3, ‖x‖ = 1 → potential μ x = Real.pi / 3 →
       x = e ∨ x = -e ∨ (inner ℝ e x : ℝ) = 0
-  · exact Or.inr ⟨e, he, hp, hq, hc⟩
+  · exact Or.inr ⟨e, he, hp, hq, ⟨J, hJ, hinv⟩, hc⟩
   left
   push Not at hc
   obtain ⟨x, hx, hU, hx1, hx2, hx3⟩ := hc
