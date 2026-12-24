@@ -1,0 +1,81 @@
+{
+  "step": 10,
+  "verdict": "PASS_WITH_OPEN_ITEMS",
+  "checker": {
+    "checks": 58,
+    "failures": 0,
+    "damaged_copies": 18,
+    "damaged_copies_detected": 18,
+    "results": "workspace/step10_check.json"
+  },
+  "open_items": {
+    "citations_verified": false,
+    "citations_reason": "web access denied by the permission mode",
+    "unverified_entries": [
+      "BachocVallentin2008",
+      "BenAv2026",
+      "BFGMPV2022",
+      "BGMPV2022",
+      "BilykMatzke2019",
+      "FejesToth1959",
+      "FodorVighZarnocz2016",
+      "LimMcCann2022",
+      "Mathlib",
+      "Lean4"
+    ],
+    "latex_compiled": false,
+    "latex_reason": "no TeX engine found",
+    "placeholders": [
+      "author",
+      "date",
+      "arXiv/DOI",
+      "repository snapshot",
+      "licence",
+      "title and authors of arXiv:2612.31643"
+    ]
+  },
+  "formulas_parsed_with_katex": {
+    "count": 1242,
+    "errors": 0
+  },
+  "brief_vs_sources": {
+    "leaves": {
+      "brief": 39339,
+      "sources": 39249
+    },
+    "regions": {
+      "brief": 10,
+      "sources": 9
+    },
+    "V_block_size": {
+      "brief": "at most 2x2",
+      "sources": "5x5, rank at most 2 by a hand argument"
+    },
+    "module_CertSoundness": "does not exist"
+  },
+  "run_in_this_step": {
+    "lake_build_exit": 0,
+    "lake_build_was_up_to_date": true,
+    "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "library_constants": 3957,
+    "audit_passed": true,
+    "leanchecker_modules_run": [
+      "FejesToth.Kernel"
+    ]
+  },
+  "taken_from_step9": {
+    "leanchecker_modules_passed": "105/105"
+  },
+  "lean_files_modified": [],
+  "sha256": {
+    "paper/fejes_toth_r3.tex": "e86a6ea1bbcbd41e8632f6569bfeeaeaf83bad4cc08a91682f7e436cd452a96b",
+    "README.md": "7cad9fcc7c444f43eeca32039665d76136dd891ad8a6355ced5f9fe82d22a853",
+    "src/check_fejes_toth_paper.py": "2081544a246251eaccd1c7b019bae80d3d6d31f90dbc437460c47163824577ef",
+    "FejesToth/Statement.lean": "801d472f0503c4864df8b64994564d61e3b09527c50f8bf65e102b6584e2f3e9"
+  },
+  "committed": false
+}

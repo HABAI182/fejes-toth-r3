@@ -1,0 +1,830 @@
+\documentclass[11pt]{amsart}
+\usepackage[T1]{fontenc}
+\usepackage[margin=1in]{geometry}
+\usepackage{amssymb}
+\usepackage{booktabs}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+
+\DeclareUrlCommand\lean{\urlstyle{tt}}
+\DeclareUrlCommand\file{\urlstyle{tt}}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\numberwithin{equation}{section}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\sph}{\mathbb{S}^2}
+\newcommand{\ip}[2]{\langle #1,#2\rangle}
+\newcommand{\abs}[1]{\lvert #1\rvert}
+\newcommand{\norm}[1]{\lVert #1\rVert}
+\newcommand{\floor}[1]{\lfloor #1\rfloor}
+\newcommand{\cell}{\mathcal{K}}
+\newcommand{\lin}{\operatorname{lin}}
+\newcommand{\hatf}{\Lambda}
+\newcommand{\ramp}{\rho}
+\newcommand{\br}{\beta}
+\newcommand{\lay}{\ell}
+\newcommand{\sgn}{\varepsilon}
+\newcommand{\loc}{\lambda}
+\newcommand{\turn}{\delta}
+\newcommand{\fold}{f}
+\newcommand{\dd}{\,d}
+
+\title[Sums of angles between lines in space]{The Fejes T\'oth problem on sums of angles\\ between lines in $\R^3$}
+
+% [AUTHOR PLACEHOLDER] name, affiliation, e-mail address and acknowledgements.
+\author{Author name}
+% [DATE PLACEHOLDER]
+% [ARXIV/DOI PLACEHOLDER]
+
+\subjclass[2020]{Primary 52A40; Secondary 42A82, 90C22, 68V20}
+\keywords{Sums of angles, lines in space, positive definite kernels, three-point bounds, energy minimization, formal verification}
+
+\begin{document}
+
+\begin{abstract}
+In 1959 L.~Fejes T\'oth asked for the maximum of the sum of the pairwise non-obtuse angles formed by $M$ lines through the origin of $\R^3$, and conjectured that repeated copies of an orthonormal frame are optimal. We prove the corresponding integral inequality: for every Borel probability measure $\mu$ on the unit sphere, $\iint\arccos\abs{\ip xy}\dd\mu(x)\dd\mu(y)\le\pi/3$. Consequently the sum over pairs is at most $\pi M^2/6$ for every $M$, and this is the exact maximum when $3$ divides $M$. We determine all optimal measures: as measures on lines they are $\frac13\delta_e+\frac23\nu$, where $\nu$ lives on the lines orthogonal to $e$ and is invariant under the quarter turn about $e$. The proof uses an explicit piecewise polynomial three-point kernel with integer coefficients. Its positivity reduces to $27$ small Fourier blocks, and the remaining pointwise inequality is proved by local analysis near the equality set together with a finite integer certificate. All three main theorems have been formally verified in Lean~4.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}\label{sec:intro}
+
+For nonzero vectors $x,y\in\R^d$ let
+\[
+\theta(x,y)=\arccos\frac{\abs{\ip xy}}{\norm x\,\norm y}\in[0,\tfrac\pi2]
+\]
+be the angle between the lines spanned by $x$ and $y$. In 1959 L.~Fejes T\'oth~\cite{FejesToth1959} asked how large the sum
+\[
+\sum_{1\le i<j\le M}\theta(x_i,x_j)
+\]
+can be for $M$ lines in $\R^3$, repetitions being allowed. He conjectured that the maximum is attained by distributing the lines as evenly as possible over the three axes of an orthonormal frame. If $M=3m$, this configuration has $3m^2$ orthogonal pairs, and the sum is $3m^2\cdot\pi/2=\pi M^2/6$.
+
+\subsection*{Background}
+% [CITATION TO VERIFY] The descriptions of earlier results in this paragraph must be compared with the cited papers.
+Fejes T\'oth settled the cases $M\le6$ and gave an asymptotic upper bound for large $M$. The constant in this bound was improved by Fodor, V\'igh and Zarn\'ocz~\cite{FodorVighZarnocz2016} and then by Bilyk and Matzke~\cite{BilykMatzke2019}, who also treated the problem in higher dimensions. The problem belongs to the study of energies on spheres and projective spaces. There one looks for the optimal probability measures of a potential depending on the distance between two points, and optimal measures supported on small sets occur in several related problems; see Bilyk, Glazyrin, Matzke, Park and Vlasiuk~\cite{BGMPV2022} for $p$-frame energies. Lim and McCann~\cite{LimMcCann2022} study the maximization of powers of the angle between lines, where frames are optimal for sufficiently large powers.
+% [CITATION TO VERIFY] The scope "M <= 7" of the next sentence and the author list must be checked against arXiv:2612.31643.
+Recently Ben-Av et al.~\cite{BenAv2026} treated the discrete problem for $M\le7$.
+In the plane the analogous inequality, with constant $\pi/4$, is elementary; see Theorem~\ref{thm:planar}.
+
+Two-point methods compare $\theta$ with positive definite functions of $\ip xy$. We use a three-point method instead: the comparison kernel depends on a third line. Three-point bounds of this kind were introduced by Bachoc and Vallentin~\cite{BachocVallentin2008} for kissing numbers; for multivariate kernels in potential theory see~\cite{BFGMPV2022}.
+
+\subsection*{Results}
+Let $\sph\subset\R^3$ be the unit sphere. All measures are Borel measures.
+
+\begin{theorem}\label{thm:main}
+For every probability measure $\mu$ on $\sph$,
+\begin{equation}\label{eq:main}
+\iint\theta(x,y)\dd\mu(x)\dd\mu(y)\le\frac\pi3 .
+\end{equation}
+Consequently, for every $M\ge1$ and all unit vectors $x_1,\dots,x_M\in\R^3$,
+\begin{equation}\label{eq:discrete}
+\sum_{i,j=1}^M\theta(x_i,x_j)\le\frac\pi3M^2,\qquad
+\sum_{1\le i<j\le M}\theta(x_i,x_j)\le\frac\pi6M^2 .
+\end{equation}
+If $3$ divides $M$, both bounds in~\eqref{eq:discrete} are attained.
+\end{theorem}
+
+To state the equality case we pass to lines. Since $\theta$ depends only on lines, a measure $\mu$ on $\sph$ matters only through its image $\bar\mu$ on the projective plane $\sph/\{\pm1\}$, or equivalently through its values on antipodally symmetric Borel sets. For a unit vector $e$ let $e^\perp$ be the plane orthogonal to $e$, and let $J_e$ be the rotation by $\pi/2$ about the axis $e$. It acts on the lines contained in $e^\perp$, and $J_e^2$ fixes each of them.
+
+\begin{theorem}\label{thm:classification}
+Let $\mu$ be a probability measure on $\sph$. Then equality holds in~\eqref{eq:main} if and only if there is a unit vector $e$ with
+\begin{equation}\label{eq:mixture}
+\bar\mu=\tfrac13\,\delta_{[e]}+\tfrac23\,\nu,
+\end{equation}
+where $\nu$ is a probability measure on the lines contained in $e^\perp$ which is invariant under $J_e$.
+\end{theorem}
+
+For an orthonormal frame $\{e,p,q\}$ the uniform measure corresponds to $\nu=\frac12(\delta_{[p]}+\delta_{[q]})$. The rotation invariant measure on the lines of $e^\perp$ is another example, so there are optimal measures with infinite support. In general~\eqref{eq:mixture} says that $\bar\mu$ is an average of frame measures with a common axis: by invariance,
+\[
+\bar\mu=\int\tfrac13\bigl(\delta_{[e]}+\delta_{[p]}+\delta_{[J_ep]}\bigr)\dd\nu([p]).
+\]
+
+\begin{theorem}\label{thm:planar}
+For every probability measure $\mu$ on the unit circle $\mathbb{S}^1\subset\R^2$,
+\[
+\iint\theta(x,y)\dd\mu(x)\dd\mu(y)\le\frac\pi4 .
+\]
+Equality holds for the uniform measure on two orthogonal unit vectors.
+\end{theorem}
+
+For empirical measures Theorem~\ref{thm:classification} gives the extremal configurations.
+
+\begin{corollary}\label{cor:discrete-equality}
+Let $M=3m$. Equality holds in~\eqref{eq:discrete} if and only if the lines $\R x_1,\dots,\R x_M$, counted with multiplicity, can be divided into $m$ orthogonal frames which have a common axis.
+\end{corollary}
+
+\begin{proof}
+Apply Theorem~\ref{thm:classification} to $\mu=\frac1M\sum_i\delta_{x_i}$. The axis $[e]$ has multiplicity $m$, and the other $2m$ lines form a multiset in $e^\perp$ which is invariant under $J_e$. As $J_e$ has no fixed line in $e^\perp$ and $J_e^2$ is the identity on lines, the multiset splits into $m$ pairs $\{[p],[J_ep]\}$. The converse is a direct count.
+\end{proof}
+
+\begin{remark}\label{rem:not-divisible}
+If $3$ does not divide $M$, the conjectured maximum is $\frac\pi2(3m^2+2m)$ for $M=3m+1$ and $\frac\pi2(3m^2+4m+1)$ for $M=3m+2$. In both cases $\frac\pi6M^2$ exceeds this value by exactly $\pi/6$. So~\eqref{eq:discrete} determines the maximum up to an additive error of at most $\pi/6$ for every $M$, but it does not settle the discrete conjecture in these cases.
+\end{remark}
+
+\subsection*{Outline of the proof}
+We construct a function $K_x(y,z)$ of three lines with two properties. For each $x$ it is a positive semidefinite kernel in $(y,z)$, and
+\begin{equation}\label{eq:F}
+F(x,y,z)=\pi-\theta(x,y)-\theta(y,z)-\theta(x,z)-\bigl(K_x(y,z)+K_y(x,z)+K_z(x,y)\bigr)
+\end{equation}
+is nonnegative everywhere. Integration then gives Theorem~\ref{thm:main} (Section~\ref{sec:reduction}). The kernel is defined in Section~\ref{sec:kernel} by three small tables of integers; it is a piecewise polynomial function of two side lengths and one dihedral angle. Section~\ref{sec:psd} proves positivity. Section~\ref{sec:identities} shows that $F$ vanishes for coplanar triples and for triples in which one line is orthogonal to the other two. Section~\ref{sec:cyclic} proves that $F\ge0$ and that these are the only zeros. This step uses a finite computation, which is carried out in integer arithmetic. The planar case and the classification follow in Sections~\ref{sec:planar} and~\ref{sec:classification}. Section~\ref{sec:lean} describes the formal verification.
+
+\section{The three-point reduction}\label{sec:reduction}
+
+A symmetric function $k$ on $X\times X$ is a \emph{positive semidefinite kernel} if $\sum_{i,j}c_ic_jk(y_i,y_j)\ge0$ for all finite families $y_i\in X$, $c_i\in\R$.
+
+\begin{lemma}\label{lem:psd-integral}
+Let $k$ be a bounded measurable positive semidefinite kernel on a probability space $(X,\mu)$. Then $\iint k\dd\mu\dd\mu\ge0$.
+\end{lemma}
+
+\begin{proof}
+Let $y_1,\dots,y_n$ be independent with law $\mu$. Taking expectations in $\sum_{i,j}k(y_i,y_j)\ge0$ gives $n(n-1)\iint k\dd\mu\dd\mu+n\int k(y,y)\dd\mu(y)\ge0$. Divide by $n^2$ and let $n\to\infty$.
+\end{proof}
+
+\begin{proposition}\label{prop:reduction}
+Let $K_x(y,z)$ be a bounded Borel function on $(\sph)^3$ such that $K_x$ is a positive semidefinite kernel for each $x$, and suppose that the function $F$ in~\eqref{eq:F} is nonnegative. Then~\eqref{eq:main} and~\eqref{eq:discrete} hold. More precisely,
+\begin{equation}\label{eq:integrated}
+\iiint F\dd\mu^3=\pi-3\iint\theta\dd\mu^2-3\int\Bigl(\iint K_x(y,z)\dd\mu(y)\dd\mu(z)\Bigr)\dd\mu(x).
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+Formula~\eqref{eq:integrated} is Fubini's theorem. Its left side is nonnegative, and so is each inner integral of $K_x$ by Lemma~\ref{lem:psd-integral}; this gives~\eqref{eq:main}. Applying~\eqref{eq:main} to $\mu=\frac1M\sum_i\delta_{x_i}$ gives the first bound in~\eqref{eq:discrete}. The second is half of the first, because $\theta(x_i,x_i)=0$.
+\end{proof}
+
+If $M=3m$ and each vector of an orthonormal frame is taken $m$ times, then the sum over $i<j$ is $3m^2\cdot\frac\pi2=\frac\pi6M^2$. So Theorem~\ref{thm:main} follows once a suitable $K$ has been found.
+
+\section{The kernel}\label{sec:kernel}
+
+\subsection{Coordinates}
+Put $h=\pi/8$. For $x,y\in\sph$ and $\sigma(x,y)=1$ if $\ip xy\ge0$, $\sigma(x,y)=-1$ otherwise, let
+\[
+P_x(y)=\sigma(x,y)\bigl(y-\ip xy\,x\bigr),
+\]
+the component orthogonal to $x$ of the representative of the line $\R y$ on the side of $x$. For $y,z\ne\pm x$ let $\angle_x(y,z)\in[0,\pi]$ be the angle between $P_x(y)$ and $P_x(z)$; if $y=\pm x$ or $z=\pm x$, we give it an arbitrary value. The kernel has the form
+\begin{equation}\label{eq:kernel}
+K_x(y,z)=\cell\Bigl(\frac{\theta(x,y)}h,\frac{\theta(x,z)}h,\frac{\angle_x(y,z)}h\Bigr),\qquad \cell:[0,4]\times[0,4]\times[0,8]\to\R .
+\end{equation}
+Lengths and angles measured in multiples of $h$ will be said to be in \emph{cell units}.
+
+\subsection{The tables}
+Tables~\ref{tab:V} and~\ref{tab:CR} define integers $V_{ij}(k)$ for $0\le i\le j\le4$ and $C_{ij}(k)$, $R_{ij}(k)$ for $0\le i\le j\le1$, where $0\le k\le8$. We put $V_{ji}=V_{ij}$, $C_{ji}=C_{ij}$ and $R_{ji}=R_{ij}$. For $0\le d\le8$ and a table row $T$ let
+\[
+\lin T(d)=\sum_{k=0}^8T(k)\hatf(d-k),\qquad \hatf(t)=\max(0,1-\abs t),
+\]
+be the piecewise linear interpolation of $T$.
+
+\begin{table}[ht]
+\caption{The integers $V_{ij}(k)$.}\label{tab:V}
+\small
+\begin{tabular}{c*{9}{r}}
+\toprule
+ & $k=0$ & $1$ & $2$ & $3$ & $4$ & $5$ & $6$ & $7$ & $8$\\
+\midrule
+$V_{00}$ & $2000$ & $2000$ & $2000$ & $2000$ & $2000$ & $2000$ & $2000$ & $2000$ & $2000$\\
+$V_{01}$ & $1202$ & $1202$ & $1202$ & $1202$ & $1202$ & $1202$ & $1202$ & $1202$ & $1202$\\
+$V_{02}$ & $500$ & $500$ & $500$ & $500$ & $500$ & $500$ & $500$ & $500$ & $500$\\
+$V_{03}$ & $-202$ & $-202$ & $-202$ & $-202$ & $-202$ & $-202$ & $-202$ & $-202$ & $-202$\\
+$V_{04}$ & $-1000$ & $-1000$ & $-1000$ & $-1000$ & $-1000$ & $-1000$ & $-1000$ & $-1000$ & $-1000$\\
+$V_{11}$ & $2096$ & $1842$ & $1392$ & $852$ & $462$ & $306$ & $384$ & $516$ & $596$\\
+$V_{12}$ & $1202$ & $1080$ & $762$ & $372$ & $53$ & $-126$ & $-161$ & $-124$ & $-106$\\
+$V_{13}$ & $500$ & $440$ & $217$ & $-60$ & $-356$ & $-606$ & $-791$ & $-886$ & $-1000$\\
+$V_{14}$ & $-106$ & $-246$ & $-601$ & $-956$ & $-1096$ & $-956$ & $-601$ & $-246$ & $-106$\\
+$V_{22}$ & $2000$ & $1548$ & $1110$ & $420$ & $-250$ & $-641$ & $-860$ & $-827$ & $-1000$\\
+$V_{23}$ & $1106$ & $845$ & $411$ & $-95$ & $-553$ & $-593$ & $-512$ & $-359$ & $-202$\\
+$V_{24}$ & $500$ & $221$ & $-250$ & $-721$ & $-1000$ & $-721$ & $-250$ & $221$ & $500$\\
+$V_{33}$ & $1904$ & $1372$ & $690$ & $-82$ & $-750$ & $-628$ & $-318$ & $46$ & $404$\\
+$V_{34}$ & $1106$ & $688$ & $101$ & $-486$ & $-904$ & $-486$ & $101$ & $688$ & $1106$\\
+$V_{44}$ & $2000$ & $1442$ & $500$ & $-442$ & $-1000$ & $-442$ & $500$ & $1442$ & $2000$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[ht]
+\caption{The integers $C_{ij}(k)$ and $R_{ij}(k)$.}\label{tab:CR}
+\small
+\begin{tabular}{c*{9}{r}}
+\toprule
+ & $k=0$ & $1$ & $2$ & $3$ & $4$ & $5$ & $6$ & $7$ & $8$\\
+\midrule
+$C_{00}$ & $6768$ & $5514$ & $3780$ & $1332$ & $0$ & $-852$ & $-504$ & $-408$ & $0$\\
+$C_{01}$ & $-768$ & $-210$ & $-1032$ & $-114$ & $-36$ & $1188$ & $606$ & $924$ & $0$\\
+$C_{11}$ & $6768$ & $2730$ & $1974$ & $-1230$ & $1824$ & $1614$ & $3132$ & $-1116$ & $0$\\
+\midrule
+$R_{00}$ & $0$ & $294$ & $222$ & $426$ & $-48$ & $-180$ & $-660$ & $-552$ & $-768$\\
+$R_{01}$ & $0$ & $-372$ & $678$ & $-66$ & $0$ & $-1320$ & $-678$ & $-888$ & $0$\\
+$R_{11}$ & $0$ & $2190$ & $852$ & $2604$ & $-1032$ & $216$ & $-1500$ & $1800$ & $768$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{The definition of $\cell$}
+Let $\ramp(t)=\min(1,\max(0,t))$ and let
+\[
+\br(p,q)=\min(p,q)-pq,\qquad p,q\in[0,1],
+\]
+be the covariance function of the Brownian bridge. The interval $[0,4]$ is divided into the four unit intervals $[i,i+1]$, $i=0,1,2,3$. The last two are treated as mirror images of the first two: for $0\le i\le3$ put
+\[
+\begin{aligned}
+&\lay_i=i,&&\sgn_i=1,&&\loc_i(a)=\ramp(a-i)&&\text{if }i\le1,\\
+&\lay_i=3-i,&&\sgn_i=-1,&&\loc_i(a)=1-\ramp(a-i)&&\text{if }i\ge2,
+\end{aligned}
+\]
+and let $\turn_{ij}(d)=d$ if $i,j$ are both at most $1$ or both at least $2$, and $\turn_{ij}(d)=8-d$ otherwise. Then
+\begin{multline}\label{eq:cell}
+\cell(a,b,d)=\frac\pi{6000}\Bigl[\,\sum_{i,j=0}^4\hatf(a-i)\hatf(b-j)\lin V_{ij}(d)\\
++\frac14\sum_{i,j=0}^3\sgn_i\sgn_j\Bigl(\br\bigl(\loc_i(a),\loc_j(b)\bigr)\lin C_{\lay_i\lay_j}(\turn_{ij}(d))
++\br\bigl(\loc_i(a),1-\loc_j(b)\bigr)\lin R_{\lay_i\lay_j}(\turn_{ij}(d))\Bigr)\Bigr].
+\end{multline}
+
+The first sum is the piecewise linear interpolation of the node values $V_{ij}(k)$ in all three variables. The second sum is a correction which vanishes if $a$ or $b$ is an integer, because $\br(p,q)=0$ if $p$ or $q$ is in $\{0,1\}$. If $a\in[i,i+1]$ and $b\in[j,j+1]$, only the term with index $(i,j)$ of the second sum can be nonzero. If moreover $d\in[k,k+1]$, then on each of the four triangles into which the diagonals divide the square $[i,i+1]\times[j,j+1]$ the function $\cell$ is a polynomial of degree at most one in each variable. We call these sets the \emph{pieces} of $\cell$.
+
+\begin{lemma}\label{lem:well-defined}
+The kernel~\eqref{eq:kernel} is well defined, symmetric in $y,z$, continuous on $(\sph)^3$, and it depends only on the lines spanned by $x,y,z$.
+\end{lemma}
+
+\begin{proof}
+Symmetry follows from~\eqref{eq:cell}, because $\br(p,q)$ and
+$\br(p,1-q)=\min(p,1-q)-p+pq=\min(0,1-p-q)+pq$ are symmetric in $p$ and $q$. The rows $V_{0j}$ are constant, and the correction vanishes for $a=0$; so $\cell(0,b,d)$ does not depend on $d$, and the arbitrary choice of the angle for $y=\pm x$ or $z=\pm x$ has no effect. The rows $V_{4j}$ satisfy $V_{4j}(k)=V_{4j}(8-k)$, and the correction vanishes for $a=4$; so $\cell(4,b,d)=\cell(4,b,8-d)$. Replacing $y$ by $-y$ does not change $P_x(y)$ if $\ip xy\ne0$, and it changes $\angle_x(y,z)$ into $\pi-\angle_x(y,z)$ if $\ip xy=0$, that is, if $a=4$. Replacing $x$ by $-x$ changes the signs of $P_x(y)$ and $P_x(z)$ if both inner products are nonzero, and otherwise the previous remark applies. The same two facts give continuity where $\theta(x,y)$ or $\theta(x,z)$ is $\pi/2$ or $0$; elsewhere it is clear.
+\end{proof}
+
+\section{Positivity}\label{sec:psd}
+
+\begin{proposition}\label{prop:psd}
+For each $x\in\sph$ the function $(y,z)\mapsto K_x(y,z)$ is a positive semidefinite kernel.
+\end{proposition}
+
+Fix $x$, and for each $y$ let $\varphi_y\in\R/16\Z$ be the azimuth of $P_x(y)$ in cell units (arbitrary if $y=\pm x$) and $a_y=\theta(x,y)/h$. Then $\angle_x(y,z)/h$ is the distance $d(y,z)\in[0,8]$ from $\varphi_y-\varphi_z$ to $0$ in $\R/16\Z$. We extend each table row to an even function $T$ on $\Z/16$ and interpolate it linearly to a function $\lin T$ on $\R/16\Z$, so that $\lin T(d(y,z))=\lin T(\varphi_y-\varphi_z)$.
+
+\subsection{Random rounding}
+
+\begin{lemma}\label{lem:rounding}
+For $\varphi,\psi\in\R$ and $T:\Z/16\to\R$ we have $\displaystyle\int_0^1T\bigl(\floor{\varphi+t}-\floor{\psi+t}\bigr)\dd t=\lin T(\varphi-\psi)$.
+\end{lemma}
+
+\begin{proof}
+Let $\varphi-\psi=n+r$ with $n\in\Z$ and $0\le r<1$. For $t$ uniform in $[0,1]$ the difference $\floor{\varphi+t}-\floor{\psi+t}$ is $n$ with probability $1-r$ and $n+1$ with probability $r$.
+\end{proof}
+
+Let $T=(T_{ij})_{0\le i,j<n}$ be a symmetric matrix of even functions on $\Z/16$. We say that $T$ is \emph{positive} if the symmetric matrix $\bigl(T_{ij}(s-s')\bigr)_{(i,s),(j,s')}$ with index set $\{0,\dots,n-1\}\times\Z/16$ is positive semidefinite.
+
+\begin{lemma}\label{lem:features}
+If $T$ is positive, then $\sum_{i,j}w_i(y)w_j(z)\lin T_{ij}(\varphi_y-\varphi_z)$ is a positive semidefinite kernel for all real functions $w_i$ and $\varphi$.
+\end{lemma}
+
+\begin{proof}
+Let $c_y$ be the coefficients of a finite family and $W_{i,s}(t)=\sum c_yw_i(y)$, the sum being over the $y$ with $\floor{\varphi_y+t}\equiv s$. By Lemma~\ref{lem:rounding} the quadratic form equals $\int_0^1\sum W_{i,s}(t)\,T_{ij}(s-s')\,W_{j,s'}(t)\dd t\ge0$.
+\end{proof}
+
+\subsection{The bridge terms}
+For $p\in[0,1]$ put $e(p)=\min(p,1-p)$, and let $s(p)=1$ if $p\le\frac12$ and $s(p)=-1$ otherwise. Checking the four cases gives, for all real $c,r$,
+\begin{multline}\label{eq:split}
+\br(p,q)\,c+\br(p,1-q)\,r=\tfrac12\Bigl[\min\bigl(e(p),e(q)\bigr)(c+r)\\
++s(p)s(q)\bigl(\min(e(p),e(q))-2e(p)e(q)\bigr)(c-r)\Bigr].
+\end{multline}
+For $p,q\le\frac12$, for example, both sides are $(\min(p,q)-pq)c+pq\,r$. Moreover, for $e,e'\in[0,\frac12]$,
+\begin{equation}\label{eq:bridge-features}
+\min(e,e')=\int_0^{1/2}\mathbf 1_{t<e}\mathbf 1_{t<e'}\dd t,\qquad
+\min(e,e')-2ee'=\int_0^{1/2}(\mathbf 1_{t<e}-2e)(\mathbf 1_{t<e'}-2e')\dd t .
+\end{equation}
+
+\begin{lemma}\label{lem:reduce-tables}
+If the three tables $V$, $C+R$ and $C-R$ are positive, then Proposition~\ref{prop:psd} holds.
+\end{lemma}
+
+\begin{proof}
+The first sum in~\eqref{eq:cell} is a positive semidefinite kernel by Lemma~\ref{lem:features} with $w_i(y)=\hatf(a_y-i)$. In the second sum the function $\lin T(\turn_{ij}(d(y,z)))$ equals $\lin T(\varphi_y^i-\varphi_z^j)$, where $\varphi^i_y=\varphi_y$ for $i\le1$ and $\varphi_y^i=\varphi_y+8$ for $i\ge2$. Each $y$ has at most one index $i$ with $\loc_i(a_y)\notin\{0,1\}$, and for all other $i$ the terms vanish; if there is no such index, take $i=0$. Let $p_y=\loc_i(a_y)$, $\sgn_y=\sgn_i$, $\lay_y=\lay_i$ and $\varphi'_y=\varphi_y^i$ for this index. By~\eqref{eq:split} the second sum is half the sum of
+\[
+\min\bigl(e(p_y),e(p_z)\bigr)\sgn_y\sgn_z\lin(C+R)_{\lay_y\lay_z}(\varphi'_y-\varphi'_z)
+\]
+and the analogous term with $C-R$, the factor $s(p_y)s(p_z)$, and the second function in~\eqref{eq:bridge-features}. Inserting~\eqref{eq:bridge-features}, each of them is an integral over $t\in[0,\frac12]$ of kernels as in Lemma~\ref{lem:features}.
+\end{proof}
+
+\subsection{The Fourier blocks}
+For an even function $T$ on $\Z/16$ let $\widehat T(m)=\sum_{k\in\Z/16}T(k)\cos(mk\pi/8)$. The discrete Fourier transform in $s$ block-diagonalizes the matrix $(T_{ij}(s-s'))$. So $T$ is positive if and only if the symmetric $n\times n$ matrices $\widehat T(m)=(\widehat T_{ij}(m))_{i,j}$ are positive semidefinite for $m=0,1,\dots,8$. For the three tables together this gives $3\cdot9=27$ blocks, of size $5$ for $V$ and of size $2$ for $C\pm R$.
+
+The blocks of $V$ have rank at most two. Inspection of Table~\ref{tab:V} shows that
+\begin{equation}\label{eq:V-relation}
+V_{4-i,j}(k+8)+V_{i,j}(k)+V_{4,j}(k+4)=0\qquad(0\le i,j\le4,\ k\in\Z/16).
+\end{equation}
+Taking Fourier transforms, $(-1)^m\widehat V_{4-i,j}(m)+\widehat V_{i,j}(m)+\mathrm{i}^m\,\widehat V_{4,j}(m)=0$. Hence the rows of $\widehat V=\widehat V(m)$ satisfy the following relations.
+\begin{itemize}
+\item If $m$ is even and $\eta=(-1)^{m/2}$, then $\widehat V_0=-(1+\eta)\widehat V_4$, $\widehat V_2=-\frac\eta2\widehat V_4$ and $\widehat V_3=-\widehat V_1-\eta\widehat V_4$.
+\item If $m$ is odd, then $\widehat V_4=\widehat V_0=0$ and $\widehat V_3=\widehat V_1$.
+\end{itemize}
+By symmetry the columns satisfy the same relations. So $\widehat V(m)=B^{\mathsf T}SB$ for a real $2\times5$ matrix $B$, where $S$ is the submatrix of $\widehat V(m)$ with rows and columns $\{1,4\}$ for even $m$ and $\{1,2\}$ for odd $m$. All $27$ conditions are thus conditions on $2\times2$ matrices.
+
+\begin{table}[ht]
+\caption{The $27$ blocks. Each group lists the entries $s_{11},s_{12},s_{22}$ of a symmetric $2\times2$ matrix, rounded to two decimals. For $V$ the matrix is the submatrix $S$ described in the text.}\label{tab:blocks}
+\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{c*{9}{r}}
+\toprule
+$m$ & \multicolumn{3}{c}{$V$} & \multicolumn{3}{c}{$C+R$} & \multicolumn{3}{c}{$C-R$}\\
+\midrule
+$0$ & $14200.00$ & $-9616.00$ & $8000.00$ & $22728.00$ & $-3408.00$ & $35652.00$ & $26256.00$ & $7176.00$ & $13596.00$\\
+$1$ & $5793.55$ & $5219.17$ & $10986.48$ & $29482.83$ & $-2345.46$ & $15166.67$ & $21398.13$ & $-10007.24$ & $4953.57$\\
+$2$ & $3465.06$ & $3988.18$ & $11328.76$ & $11925.39$ & $-1026.93$ & $9346.11$ & $14694.92$ & $-1383.31$ & $372.85$\\
+$3$ & $80.47$ & $4.00$ & $71.27$ & $254.93$ & $-753.50$ & $8396.10$ & $2158.08$ & $6926.17$ & $24812.47$\\
+$4$ & $64.00$ & $0.00$ & $0.00$ & $228.00$ & $12.00$ & $204.00$ & $204.00$ & $12.00$ & $204.00$\\
+$5$ & $68.47$ & $1.36$ & $356.73$ & $205.42$ & $15.11$ & $226.76$ & $219.61$ & $6.14$ & $187.31$\\
+$6$ & $70.94$ & $-28.18$ & $671.24$ & $266.61$ & $-365.07$ & $2557.89$ & $185.08$ & $-8.69$ & $203.15$\\
+$7$ & $57.51$ & $7.46$ & $585.52$ & $200.82$ & $11.84$ & $210.47$ & $224.18$ & $2.92$ & $190.65$\\
+$8$ & $136.00$ & $0.00$ & $0.00$ & $432.00$ & $24.00$ & $420.00$ & $3864.00$ & $-10560.00$ & $32844.00$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{proof}[Proof of Proposition~\ref{prop:psd}]
+Table~\ref{tab:blocks} lists the $27$ matrices. The entries for $m=4$ and $m=8$ are exact integers, and in these two cases the $V$ block is $\operatorname{diag}(64,0)$ and $\operatorname{diag}(136,0)$. In the other $25$ cases the diagonal entries and the determinant are positive, by margins far above the rounding error: the smallest determinant is about $5.7\cdot10^3$, for $V$ and $m=3$. So all blocks are positive semidefinite, and the claim follows from Lemma~\ref{lem:reduce-tables}.
+\end{proof}
+
+\begin{remark}\label{rem:sos}
+The formal proof does not use~\eqref{eq:V-relation} or the numbers in Table~\ref{tab:blocks}. It contains exact certificates of the form
+\[
+D\,T_{ij}(z)=\sum_rw_r\sum_{s\in\Z/16}g_{r,i}(s+z)\,g_{r,j}(s)
+\]
+with a positive integer $D$, nonnegative integers $w_r$ and integer-valued even functions $g_{r,i}$. There are $23$ squares for $V$ and $27$ each for $C+R$ and $C-R$. These identities prove directly that the tables are positive, and the positivity of the $27$ Fourier blocks is deduced from them.
+\end{remark}
+
+\section{Identities on degenerate triples}\label{sec:identities}
+
+\subsection{Five identities}
+Let $\tau:[0,4]\to\R$ be the piecewise linear function
+\[
+\tau(x)=\begin{cases}-\frac2{125}x,&0\le x\le1,\\[2pt]\frac2{125}(x-2),&1\le x\le3,\\[2pt]\frac2{125}(4-x),&3\le x\le4,\end{cases}
+\qquad\text{so that }\tau(4-x)=-\tau(x),
+\]
+and let $\fold(s)=\min(s,8-s)$ for $0\le s\le8$.
+
+\begin{proposition}\label{prop:identities}
+For $a,b\in[0,4]$ and $d\in[0,8]$ the following identities hold.
+\begin{align}
+\cell(a,b,0)&=\pi\Bigl(\tfrac13-\tfrac18\abs{a-b}-\tfrac12\bigl(\tau(a)+\tau(b)\bigr)+\tau(\abs{a-b})\Bigr),\tag{I1}\label{eq:I1}\\
+\cell(a,b,8)&=\pi\Bigl(\tfrac13-\tfrac18\fold(a+b)-\tfrac12\bigl(\tau(a)+\tau(b)\bigr)+\tau(\fold(a+b))\Bigr),\tag{I2}\label{eq:I2}\\
+\cell(4,4,d)&=\pi\Bigl(\tfrac13-\tfrac18\fold(d)-2\tau(\fold(d))\Bigr),\tag{I3}\label{eq:I3}\\
+\cell(0,b,d)&=\pi\Bigl(\tfrac13-\tfrac18b+\tfrac12\tau(b)\Bigr),\tag{I4}\label{eq:I4}\\
+\cell(4,b,4)&=\pi\Bigl(-\tfrac16+\tau(b)\Bigr).\tag{I5}\label{eq:I5}
+\end{align}
+\end{proposition}
+
+\begin{proof}
+In \eqref{eq:I3}--\eqref{eq:I5} the correction terms in~\eqref{eq:cell} vanish, and both sides are linear between consecutive integers; for \eqref{eq:I4} recall that $\cell(0,b,d)$ does not depend on $d$. So it suffices to compare values at integers, that is, table entries. In \eqref{eq:I1} and~\eqref{eq:I2} divide each unit square into four triangles by its diagonals. In local coordinates $u=a-i$, $v=b-j$ the left side is on each triangle a combination of $1,u,v,uv$. The right side is affine there, since $\abs{a-b}$ and $a+b$ are integers on the diagonals and $\tau$ and $\fold$ are linear between consecutive integers. Each identity thus reduces to finitely many equalities between integers. For example, on $0\le u\le v$, $u+v\le1$ in the square $[0,1]^2$, the first sum in~\eqref{eq:cell} for $d=0$ is
+\[
+2000(1-u)(1-v)+1202\bigl(u(1-v)+v(1-u)\bigr)+2096uv=2000-798u-798v+1692uv,
+\]
+and the second is $\frac14(u-uv)\,6768=1692u-1692uv$, because $R_{00}(0)=0$. The total is $2000+894u-798v$. The right side of \eqref{eq:I1}, multiplied by $6000/\pi$, is $2000-750(v-u)+48(u+v)-96(v-u)$, which is the same. The remaining cases are of the same kind.
+\end{proof}
+
+\subsection{Equality triples}
+
+\begin{definition}
+A triple $(x,y,z)$ of unit vectors is an \emph{equality triple} if $x,y,z$ lie in a plane, or if one of the three vectors is orthogonal to the other two.
+\end{definition}
+
+\begin{proposition}\label{prop:equality-triples}
+$F(x,y,z)=0$ for every equality triple.
+\end{proposition}
+
+\begin{proof}
+Let $a=\theta(y,z)/h$, $b=\theta(x,z)/h$ and $c=\theta(x,y)/h$.
+
+Suppose first that $x,y,z$ lie in a plane. The lines of this plane through the origin form a circle, of length $8$ in cell units, and our three lines divide it into three arcs. If one arc is longer than $4$, then, up to a permutation, $c=a+b$, the line of $z$ lies between those of $x$ and $y$, and
+\[
+K_x(y,z)=\cell(b,c,0),\quad K_y(x,z)=\cell(a,c,0),\quad K_z(x,y)=\cell(a,b,8).
+\]
+By \eqref{eq:I1} and~\eqref{eq:I2}, with $\fold(a+b)=c$, the terms with $\tau$ cancel in the sum, and
+\[
+K_x(y,z)+K_y(x,z)+K_z(x,y)=\pi\Bigl(1-\tfrac18(a+b+c)\Bigr).
+\]
+If no arc is longer than $4$, then $a+b+c=8$, all three dihedral angles are $8$, and $\fold(a+b)=c$, $\fold(b+c)=a$, $\fold(a+c)=b$. Now~\eqref{eq:I2} gives the same sum. As $\frac\pi8(a+b+c)$ is the sum of the angles, $F=0$. If two of the lines coincide, some dihedral angles are arbitrary, but they do not matter.
+
+Now let $x$ be orthogonal to $y$ and $z$. Then $b=c=4$, the angle at $x$ in cell units is some $d$ with $\fold(d)=a$, and the angles at $y$ and $z$ are $4$. By \eqref{eq:I3} and~\eqref{eq:I5},
+\[
+K_x(y,z)+K_y(x,z)+K_z(x,y)=\pi\Bigl(\tfrac13-\tfrac18a-2\tau(a)\Bigr)+2\pi\Bigl(-\tfrac16+\tau(a)\Bigr)=-\tfrac\pi8a .
+\]
+The angles sum to $\pi+\frac\pi8a$, so $F=0$.
+\end{proof}
+
+\section{The cyclic inequality}\label{sec:cyclic}
+
+\begin{theorem}\label{thm:cyclic}
+$F(x,y,z)\ge0$ for all unit vectors $x,y,z\in\R^3$, with equality if and only if $(x,y,z)$ is an equality triple.
+\end{theorem}
+
+Together with Propositions~\ref{prop:reduction} and~\ref{prop:psd} this proves Theorem~\ref{thm:main}. The rest of this section is devoted to the proof.
+
+\subsection{Triangles of lines}
+Let $a=\theta(y,z)$, $b=\theta(x,z)$, $c=\theta(x,y)$, now in radians, and let $A,B,C$ be the dihedral angles at $x,y,z$ respectively. We may choose the signs of the vectors such that at least two of the three inner products are nonnegative. Let $\sigma=1$ if the third one is nonnegative as well, and $\sigma=-1$ otherwise. Then
+\begin{equation}\label{eq:cosine-law}
+\sin b\sin c\cos A=\sigma\cos a-\cos b\cos c,
+\end{equation}
+and the same holds for cyclic permutations. If $\sigma=1$, the lines form a spherical triangle with sides $a,b,c\le\frac\pi2$ and angles $A,B,C$. If $\sigma=-1$, then $a$, $b$, $\pi-c$ are the sides of a spherical triangle with the angles $\pi-A$, $\pi-B$, $C$. In both cases
+\begin{equation}\label{eq:triF}
+F=\pi-a-b-c-\cell\bigl(\tfrac bh,\tfrac ch,\tfrac Ah\bigr)-\cell\bigl(\tfrac ah,\tfrac ch,\tfrac Bh\bigr)-\cell\bigl(\tfrac ah,\tfrac bh,\tfrac Ch\bigr).
+\end{equation}
+
+\subsection{Reduction to a minimal triangle}
+$F$ is continuous on the compact space $(\sph)^3$, so it has a minimum. By Proposition~\ref{prop:equality-triples} the minimum is at most $0$. Theorem~\ref{thm:cyclic} follows from the next statement.
+
+\begin{proposition}\label{prop:minimum}
+Every global minimum point of $F$ with $F\le0$ is an equality triple.
+\end{proposition}
+
+Indeed, then the minimum of $F$ is $0$, and each zero of $F$ is a global minimum point with $F\le0$.
+
+Suppose that Proposition~\ref{prop:minimum} is false, and let $(x,y,z)$ be a counterexample, ordered such that $a\le b\le c$. The lines are not coplanar, so $a>0$ and $A,B,C\in(0,\pi)$. Also $b<\frac\pi2$, for otherwise $b=c=\frac\pi2$ and $x$ would be orthogonal to $y$ and $z$. Exactly one of the following cases occurs.
+\begin{itemize}
+\item[(S0)] $a<b<c<\frac\pi2$.
+\item[(S1)] $a=b\le c<\frac\pi2$.
+\item[(S2)] $a<b=c<\frac\pi2$ and $\sigma=1$.
+\item[(S3)] $a<b=c<\frac\pi2$ and $\sigma=-1$.
+\item[(S4)] $c=\frac\pi2$.
+\end{itemize}
+In case (S4) the sign $\sigma$ is a matter of convention, and we take $\sigma=1$. Two sides and the angle between them determine the triangle. We use $a$, $b$, $C$ as coordinates, and in case (S4) the sides $a$ and $c=\frac\pi2$ with the angle $B$ between them. There are the following constraints.
+\begin{itemize}
+\item If $\sigma=1$ and we are not in case (S4), then $C$ is the largest angle of a spherical triangle, and $C>\frac\pi3$ because the angle sum exceeds $\pi$.
+\item If $\sigma=-1$, then $\pi-c<a+b\le2b$ gives $b>\frac\pi4$, and $\cos C<0$ by~\eqref{eq:cosine-law} for the angle $C$.
+\item In case (S4) the angle $B$ is less than $\frac\pi2$, as $\sin a\cos B=\cos b>0$.
+\end{itemize}
+
+Three arguments exclude such triangles: explicit estimates near the most degenerate equality triples (Sections~\ref{sec:frame} and~\ref{sec:cluster}), a positive lower bound for $F$, and a variation that decreases $F$ (Section~\ref{sec:variation}). A finite certificate says which one applies where (Section~\ref{sec:certificate}).
+
+\subsection{The neighbourhood of a frame}\label{sec:frame}
+
+\begin{lemma}\label{lem:frame}
+If $\frac\pi2-0.0392\le a\le b\le c$ and $b<\frac\pi2$, then $F>0$.
+\end{lemma}
+
+\begin{proof}
+Write $a=\frac\pi2-hP$, $b=\frac\pi2-hQ$, $c=\frac\pi2-hR$. Then $0\le R\le Q\le P\le\frac1{10}$ and $Q>0$. From~\eqref{eq:cell} and the tables one computes, for $W,U\ge0$ with $W+U\le1$ and $0\le N\le1$,
+\begin{align*}
+\tfrac{6000}\pi\cell(4-W,4-U,4-N)&=-1000+96(W+U)+46WU+N\,g(W,U),\\
+\tfrac{6000}\pi\cell(4-W,4-U,4+N)&=-1000+96(W+U)+46WU+N\,g^*(W,U),
+\end{align*}
+where
+\begin{align*}
+g(W,U)&=558-140(W+U)+\tfrac{351}2WU+333\min(W,U),\\
+g^*(W,U)&=558-140(W+U)+24WU-213\min(W,U).
+\end{align*}
+Let $hL$, $hM$, $hN$ be the absolute values of $\frac\pi2-A$, $\frac\pi2-B$, $\frac\pi2-C$. The constant terms in~\eqref{eq:triF} cancel, and
+\begin{equation}\label{eq:frame-F}
+\tfrac{6000}\pi F=558(P+Q+R)-46(PQ+PR+QR)-L\,g_A(Q,R)-M\,g_B(P,R)-N\,g_C(P,Q),
+\end{equation}
+where $g_A$ is $g$ or $g^*$ according to whether $A\le\frac\pi2$ or $A\ge\frac\pi2$, and similarly for $g_B,g_C$.
+
+\emph{Case $\sigma=1$.} By~\eqref{eq:cosine-law}, $\cos(hQ)\cos(hR)\cos A=\sin(hP)-\sin(hQ)\sin(hR)$. The right side is nonnegative, so $A\le\frac\pi2$, and likewise $B\le\frac\pi2$. Elementary estimates of sine and cosine on $[0,0.0392]$ give
+\begin{equation}\label{eq:frame-angle}
+L\le P+0.0078\,P(Q+R)-0.392\,QR,
+\end{equation}
+and the corresponding bound for $M$; if $C\le\frac\pi2$, also the corresponding bound for $N$. If $C>\frac\pi2$, then $N\le0.3943\,PQ-0.999\,R$. We insert this into~\eqref{eq:frame-F}. The linear terms cancel if $C\le\frac\pi2$. The quadratic terms sum to at least
+\[
+444\,PQ+111\,PR-222\,QR ,
+\]
+and since $P,Q,R\le\frac1{10}$, the terms of higher order sum to at least $-6\,PQ-64\,PR$. As $QR\le PQ$ and $PQ>0$, the total is positive. If $C>\frac\pi2$, we use $g_C(P,Q)\le559$. The terms linear in $R$ then do not cancel but sum to at least $1115R$. The coefficient of $PQ$ is at least $4$, and all other terms contain a factor $R$ and are absorbed by $1115R$ because $P,Q\le\frac1{10}$.
+
+\emph{Case $\sigma=-1$.} Now $\cos(hQ)\cos(hR)\cos A=-\sin(hP)-\sin(hQ)\sin(hR)$, so all three angles are at least $\frac\pi2$, and
+\[
+L\le P+0.0078\,P(Q+R)+0.3943\,QR,
+\]
+with the corresponding bounds for $M$ and $N$. The linear terms cancel. The quadratic terms sum to at least $5\,PQ+218\,PR+431\,QR$, and the terms of higher order sum to at least $-PQ-7\,PR$. So the total is positive.
+\end{proof}
+
+\subsection{The neighbourhood of a short side}\label{sec:cluster}
+The second place where the general arguments fail is the neighbourhood of the triples with $a=0$ and $b=c=\frac\pi2$.
+
+\begin{lemma}\label{lem:cluster}
+Let $0<a\le0.16$, $b=\frac\pi2-q$, $c=\frac\pi2-r$ with $q,r\ge0$, and put $S=a/h$, $W=q/h$, $U=r/h$.
+\begin{enumerate}
+\item If $\sigma=1$, $r\le q\le0.16$ and $q-r\le0.15\,a$, then $\frac{6000}\pi F\ge10(W-U)+8SU$.
+\item If $\sigma=-1$ and $q+r\le0.15\,a$, then $\frac{6000}\pi F\ge20(W+U)$.
+\end{enumerate}
+In both cases $F>0$ if $b<\frac\pi2$.
+\end{lemma}
+
+\begin{proof}
+Let $\sigma=1$. Put $A=hX$, $B=\frac\pi2-hM$ and $\abs{C-\frac\pi2}=hN$. The formula for $\cell$ on the pieces next to $(4,4,0)$ and $(0,4,4)$ gives, if $C\le\frac\pi2$,
+\begin{multline}\label{eq:cluster-F}
+\tfrac{6000}\pi F=846(W-U)+558(X-S)+X\bigl(\tfrac{67}2U-140(W-U)-133UW\bigr)+46S(U+W)\\
+-140S(N+M)+24SWN-213\min(S,W)N+24SUM-213\min(S,U)M;
+\end{multline}
+if $C\ge\frac\pi2$, the two terms with $WN$ and $\min(S,W)N$ are replaced by $\frac{351}2SWN+333\min(S,W)N$. The half-angle form of~\eqref{eq:cosine-law} is
+\[
+\cos q\cos r\sin^2\tfrac A2=\sin^2\tfrac a2-\sin^2\tfrac{q-r}2,
+\]
+and it implies $a-A\le0.077(q-r)$ and $A\le1.02\,a$. So the first four terms of~\eqref{eq:cluster-F} are at least
+\[
+803(W-U)+\tfrac{698}{10}SU-\tfrac{968}{10}S(W-U).
+\]
+For the other terms we use $\cos B+\cos C\le\tan\frac a2(\tan q+\tan r)$. If $C\le\frac\pi2$, it gives $h(N+M)\le0.083(q+r)$. If $C>\frac\pi2$, it gives $h(M-N)\le0.084(q+r)$, and~\eqref{eq:cosine-law} for $C$ gives $a\,hN\le1.028(q-r)$. With $S\le0.4075$ the claimed bound follows by collecting terms.
+
+Let $\sigma=-1$. Put $A=\pi-hX$, $B=\frac\pi2+hM$ and $C=\frac\pi2+hN$, where $M,N\ge0$ by~\eqref{eq:cosine-law}. Now
+\begin{multline*}
+\tfrac{6000}\pi F=846(W+U)+558(X-S)-140X(U+W)-76XUW+46S(U+W)-140S(N+M)\\
++102X\min(W,U)+\tfrac{351}2S(WN+UM)+333\bigl(\min(S,W)N+\min(S,U)M\bigr).
+\end{multline*}
+As before, $a-hX\le0.077(q+r)$, $hX\le1.02\,a$, and $a\,hN$ and $a\,hM$ are at most $1.028(q+r)$. The last bounds give $140S(N+M)\le734(W+U)$. The terms in the second line are nonnegative. The other terms, apart from $846(W+U)$, sum to at least $-90(W+U)$, because $S\le0.4075$ and $W+U\le0.07$. As $846-734-90\ge20$, the claim follows.
+
+If $b<\frac\pi2$, then $W>0$. In (2) the bound is positive. In (1) it is positive if $U>0$, and also if $U=0$, since then $W-U>0$.
+\end{proof}
+
+\subsection{Variations}\label{sec:variation}
+For a spherical triangle with sides $a,b,c$ and angles $A,B,C$, let $a$ and $b$ vary with rates $\alpha$ and $\beta$, and $C$ with rate $\gamma/\sin a$. Then $c$, $A$ and $B$ vary with the rates
+\begin{equation}\label{eq:rates}
+\begin{gathered}
+c'=\alpha\cos B+\beta\cos A+\gamma\sin B,\qquad
+A'=\frac{\alpha\sin B-\beta\sin A\cos c-\gamma\cos B}{\sin c},\\
+B'=\frac1{\sin c}\Bigl(\beta\sin A-\alpha\sin B\cos c-\gamma\,\frac{\sin b}{\sin a}\cos A\Bigr).
+\end{gathered}
+\end{equation}
+For $\sigma=-1$ they are applied to the triangle with sides $a,b,\pi-c$ and angles $\pi-A,\pi-B,C$. In case (S4) the roles of $b$ and $c$, and of $B$ and $C$, are exchanged.
+
+\begin{lemma}\label{lem:variation}
+Let $p_0$ be a global minimum point of $F$ as above, and consider a variation with rates $\alpha,\beta,\gamma$ for which the case (S0)--(S4) of the triangle is preserved. For each choice of closed pieces of $\cell$, one for each of the three arguments in~\eqref{eq:triF}, which contain the arguments at $p_0$, let $G$ be the function obtained from $F$ by replacing $\cell$ by the three polynomials. Then $G'(p_0)\ge0$ for at least one such choice, where $G'$ is the derivative in the direction of the variation.
+\end{lemma}
+
+\begin{proof}
+There are finitely many pieces. So one triple of pieces contains the arguments of the varied triangle for a sequence of times $t_n\downarrow0$. The pieces are closed, hence they also contain the arguments at $p_0$. For the corresponding $G$ we have $G(t_n)=F(t_n)\ge F(p_0)=G(0)$, and $G$ is differentiable, so $G'(0)\ge0$.
+\end{proof}
+
+The kernel itself need not be differentiable at $p_0$. A triangle is excluded if for some rates all the derivatives in the lemma are negative.
+
+\subsection{The certificate}\label{sec:certificate}
+The remaining claim is that every triangle in the cases (S0)--(S4) falls under Lemma~\ref{lem:frame}, Lemma~\ref{lem:cluster}, a positive lower bound for $F$, or Lemma~\ref{lem:variation} with negative derivatives. It is proved by subdividing the coordinate domain into boxes. Table~\ref{tab:regions} lists the nine regions that are used. Angles are measured in units of $\pi/8192$, so that $h$ corresponds to $1024$. For small sides the coordinate $a$ is replaced by $1024\sin a/\sin b$, which resolves triangles of small size.
+
+\begin{table}[ht]
+\caption{The regions of the certificate, in units of $\pi/8192$. The first coordinate marked $r$ is $1024\sin a/\sin b$. In region 8 the coordinates are $a$, $c$ and $B$.}\label{tab:regions}
+\small
+\begin{tabular}{ccclllrr}
+\toprule
+region & $\sigma$ & case & first side & second side & angle & subtrees & leaves\\
+\midrule
+$0$ & $+1$ & (S0) & $a\in[0,4096]$ & $b\in[512,4096]$ & $C\in[2730,8192]$ & $234$ & $13381$\\
+$1$ & $-1$ & (S0) & $a\in[0,4096]$ & $b\in[2048,4096]$ & $C\in[2730,8192]$ & $267$ & $16636$\\
+$2$ & $+1$ & (S0) & $r\in[0,1024]$ & $b\in[0,512]$ & $C\in[2730,8192]$ & $5$ & $237$\\
+$3$ & $+1$ & (S1) & $a=b$ & $b\in[0,4096]$ & $C\in[2730,8192]$ & $24$ & $852$\\
+$4$ & $-1$ & (S1) & $a=b$ & $b\in[2048,4096]$ & $C\in[4096,8192]$ & $11$ & $368$\\
+$5$ & $+1$ & (S2) & $a\in[0,4096]$ & $b\in[512,4096]$ & -- & $46$ & $2532$\\
+$6$ & $+1$ & (S2) & $r\in[0,1024]$ & $b\in[0,512]$ & -- & $1$ & $19$\\
+$7$ & $-1$ & (S3) & $a\in[0,4096]$ & -- & $C\in[4096,8192]$ & $30$ & $1530$\\
+$8$ & $+1$ & (S4) & $a\in[0,4096]$ & $c=4096$ & $B\in[0,4096]$ & $66$ & $3694$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Each region is covered by a finite tree. An inner node splits one coordinate interval into two. If the cut is at a multiple of $1024$, where $\cell$ changes its formula, the degenerate box consisting of the cut itself is added as a third child, except for the ratio coordinate. So a box that is not degenerate can be taken to be open at such a value. Each leaf carries one of four kinds of evidence.
+\begin{itemize}
+\item[(0)] The box contains no triangle, because it contradicts a constraint such as the order of the sides or the triangle inequality. There are $2349$ such leaves.
+\item[(1)] An interval evaluation of~\eqref{eq:triF} over the box gives a positive lower bound for $F$. There are $12788$ such leaves.
+\item[(2)] For integers $\alpha,\beta,\gamma$ stored in the leaf and tangent to the case, an interval evaluation of~\eqref{eq:rates} and of the polynomial derivatives shows that all derivatives in Lemma~\ref{lem:variation} are negative on the box. There are $24055$ such leaves.
+\item[(3)] The box lies in the range of Lemma~\ref{lem:frame} or Lemma~\ref{lem:cluster}. There are $57$ such leaves.
+\end{itemize}
+In total there are $39249$ leaves. Leaves of kinds (1)--(3) also contain proposed ranges for the dependent quantities, namely the third side and the other two angles. They are confirmed by sign tests of trigonometric expressions at the end points of the ranges.
+
+All tests use integer arithmetic only. Real numbers are enclosed in intervals whose end points are integer multiples of $2^{-30}$, with outward rounding after each multiplication. The single source of transcendental values is a table of $\floor{2^{30}\sin(k\pi/8192)}$ for $0\le k\le4096$; other values of sine and cosine are obtained by symmetry, and by monotonicity on intervals. The coefficients of the polynomials for $\cell$ are integers derived from Tables~\ref{tab:V} and~\ref{tab:CR}. A leaf is accepted if a certain Boolean function of its integer data is true.
+
+\begin{proof}[Proof of Proposition~\ref{prop:minimum}]
+A counterexample yields a triangle in one of the cases (S0)--(S4). By the constraints above, its coordinates lie in one of the nine regions of Table~\ref{tab:regions}: region 0 or 2 (case (S0), $\sigma=1$, according to whether $b\ge\frac\pi{16}$), region 1 (case (S0), $\sigma=-1$), region 3 or 4 (case (S1)), region 5 or 6 (case (S2)), region 7 (case (S3)) or region 8 (case (S4)). Following the tree of this region we reach a leaf whose box contains the triangle. A leaf of kind (0) is impossible. Kinds (1) and (3) contradict $F\le0$, and kind (2) contradicts Lemma~\ref{lem:variation}. All leaves were checked, and the check was carried out inside the formal proof described in Section~\ref{sec:lean}.
+\end{proof}
+
+This completes the proof of Theorem~\ref{thm:cyclic}, and with it the proof of Theorem~\ref{thm:main}.
+
+\section{The planar case}\label{sec:planar}
+
+Let $x$ and $y$ be unit vectors in a plane with azimuths $\frac\pi2\varphi$ and $\frac\pi2\psi$, and let $\chi(n)=(-1)^n$.
+
+\begin{lemma}\label{lem:planar}
+$\displaystyle\theta(x,y)=\frac\pi4-\frac\pi4\int_0^1\chi(\floor{\varphi+t})\,\chi(\floor{\psi+t})\dd t.$
+\end{lemma}
+
+\begin{proof}
+As in Lemma~\ref{lem:rounding}, the integral is the linear interpolation of $\chi$ at $\varphi-\psi$. This is $1-2\,\mathrm{dist}(\varphi-\psi,2\Z)$, while $\theta(x,y)=\frac\pi2\,\mathrm{dist}(\varphi-\psi,2\Z)$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:planar}]
+Integrating Lemma~\ref{lem:planar} gives
+\[
+\iint\theta\dd\mu\dd\mu=\frac\pi4-\frac\pi4\int_0^1\Bigl(\int\chi(\floor{\varphi_x+t})\dd\mu(x)\Bigr)^2\dd t\le\frac\pi4 .
+\]
+For two orthogonal unit vectors with weights $\frac12$ the double integral is $\frac12\cdot\frac\pi2=\frac\pi4$.
+\end{proof}
+
+As in Section~\ref{sec:reduction}, it follows that $\sum_{i,j}\theta(x_i,x_j)\le\frac\pi4M^2$ for $M$ unit vectors in the plane.
+
+\section{The optimal measures}\label{sec:classification}
+
+We prove Theorem~\ref{thm:classification}. Let $\mu$ be a probability measure on $\sph$ with equality in~\eqref{eq:main}, and let $\Sigma$ be its support.
+
+\subsection*{Step 1: triples in the support}
+By~\eqref{eq:integrated}, $\iiint F\dd\mu^3\le0$. Since $F\ge0$ is continuous, $F=0$ on $\Sigma^3$. By Theorem~\ref{thm:cyclic} every triple in $\Sigma$ is an equality triple. Moreover, $\Sigma$ is not contained in a plane through the origin, since otherwise Theorem~\ref{thm:planar} would give the bound $\frac\pi4<\frac\pi3$.
+
+\subsection*{Step 2: the axis}
+We claim that there is a unit vector $e$ with $\Sigma\subset\{\pm e\}\cup e^\perp$. We argue with lines and call a line through a point of $\Sigma$ a \emph{line of} $\Sigma$. As $\Sigma$ is not planar, it contains three vectors which do not lie in a plane. They form an equality triple, so one of them, say $e$, is orthogonal to the other two, $p$ and $q$. Here $\R p\ne\R q$.
+
+Suppose that the claim fails for this $e$, so that there is $v\in\Sigma$ with $v\ne\pm e$ and $v\not\perp e$. We first note a general fact.
+
+\medskip
+\noindent$(*)$ \emph{Let $g\in\Sigma$, let $\R u,\R u'$ be distinct lines of $\Sigma$ in $g^\perp$, and let $v\in\Sigma$ with $v\ne\pm g$ and $v\not\perp g$. Then $u\perp u'$, and $v$ lies in the plane spanned by $g$ and one of $u,u'$.}
+\medskip
+
+\noindent To see this, note that $v$ cannot lie in both of the planes spanned by $g,u$ and by $g,u'$, because they intersect in $\R g$. If $g,u,v$ are not coplanar, then one of them is orthogonal to the other two. It is neither $g$ nor $v$, as $v\not\perp g$; so $u\perp v$. The same holds for $u'$. If neither $g,u,v$ nor $g,u',v$ were coplanar, then $v$ would be orthogonal to $u$ and $u'$, hence $v=\pm g$, a contradiction. So exactly one of the triples is coplanar, say $g,u,v$, and $u'\perp v$. Write $v=sg+tu$. Then $t\ne0$, because $v\ne\pm g$, and $0=\ip v{u'}=t\ip u{u'}$. This proves $(*)$.
+
+Apply $(*)$ with $g=e$, $u=p$, $u'=q$. After exchanging $p$ and $q$ if necessary, $p\perp q$ and $v$ lies in the plane of $e$ and $p$, which is $q^\perp$. We claim that $q$ is the required axis. The lines $\R e,\R p,\R v$ of $\Sigma$ are pairwise distinct and lie in $q^\perp$; note that $v\ne\pm p$, since $v\not\perp e$. If there were $w\in\Sigma$ with $w\ne\pm q$ and $w\not\perp q$, then $(*)$ with $g=q$ would show that these three lines are pairwise orthogonal. This is impossible in a plane.
+
+\subsection*{Step 3: the energy}
+Choose $e$ as in Step 2 and put $p=\mu(e^\perp)$, so that $\mu(\{\pm e\})=1-p$. For $x\in e^\perp$ let $\frac\pi2\varphi_x$ be its azimuth in $e^\perp$, and let
+\[
+m(t)=\int_{e^\perp}\chi(\floor{\varphi_x+t})\dd\mu(x),\qquad0\le t\le1.
+\]
+The angle between $\pm e$ and a vector in $e^\perp$ is $\frac\pi2$. With Lemma~\ref{lem:planar} we obtain
+\begin{align}
+\iint\theta\dd\mu\dd\mu&=2p(1-p)\frac\pi2+\frac\pi4p^2-\frac\pi4\int_0^1m(t)^2\dd t\notag\\
+&=\frac\pi3-\frac{3\pi}4\Bigl(p-\frac23\Bigr)^2-\frac\pi4\int_0^1m(t)^2\dd t.\label{eq:energy}
+\end{align}
+So equality in~\eqref{eq:main} holds if and only if $p=\frac23$ and $m(t)=0$ for almost all $t\in[0,1]$.
+
+\subsection*{Step 4: invariance}
+It remains to show that $m=0$ almost everywhere if and only if the image of $\mu|_{e^\perp}$ on lines is invariant under $J_e$. A line in $e^\perp$ corresponds to a point $\varphi\in\R/2\Z$, and $J_e$ is the translation by $1$. Let $\nu'$ be the image of $\mu|_{e^\perp}$ on $\R/2\Z$. The number $\floor{\varphi+t}$ is even if and only if $\varphi$ lies in the arc $I_t=[-t,1-t)$, so
+\[
+m(t)=\nu'(I_t)-\nu'(I_t+1).
+\]
+If $\nu'$ is invariant, then $m=0$. Conversely, let $m=0$ almost everywhere. The function $t\mapsto\floor{\varphi+t}$ is continuous from the right, so $m$ is continuous from the right, and $m(t)=0$ for all $t\in[0,1)$. The arcs $I_t$ and $I_t+1$ with $0\le t<1$ are all half-open arcs of length $1$; hence each of them has measure $\frac12\nu'(\R/2\Z)$. For $s\le s'\le s+1$ we compare the arcs $[s,s+1)$ and $[s',s'+1)$ and obtain
+\[
+\nu'([s,s'))=\nu'([s+1,s'+1)).
+\]
+So $\nu'$ and its translate by $1$ agree on all half-open arcs of length at most $1$, and therefore on all Borel sets.
+
+This proves that an optimal measure has the form~\eqref{eq:mixture}, with $\nu=\frac32\nu'$. Conversely, a measure of this form satisfies $\mu(\{\pm e\})=\frac13$, $\mu(e^\perp)=\frac23$ and $m=0$, and~\eqref{eq:energy} gives equality. The proof of Theorem~\ref{thm:classification} is complete.\qed
+
+\section{Formal verification}\label{sec:lean}
+
+Theorems~\ref{thm:main}, \ref{thm:classification} and~\ref{thm:planar} have been formalized and proved in Lean~4~\cite{Lean4} with the library Mathlib~\cite{Mathlib}. The development is available at
+\begin{center}
+% [REPOSITORY PLACEHOLDER] Replace by a tagged release or an archived snapshot with a DOI.
+\url{https://github.com/HABAI182/fejes-toth-r3}
+\end{center}
+It uses the toolchain \file{leanprover/lean4:v4.36.0} and Mathlib \file{v4.36.0}. It consists of $106$ modules: the root file \file{FejesToth.lean} and $105$ files in the directory \file{FejesToth}.
+
+\subsection{Statements}
+The definitions that are needed to read the main statements are in the file \file{FejesToth/Statement.lean}. It defines \lean{lineAngle} as $\arccos\abs{\ip xy}$ and the propositions \lean{TargetIntegralBound}, \lean{TargetDiscrete}, \lean{TargetDiscretePairs}, \lean{TargetProp} and \lean{TargetIntegralDim2}. The SHA256 hash of this file is
+\begin{center}
+\small\file{801d472f0503c4864df8b64994564d61e3b09527c50f8bf65e102b6584e2f3e9}
+\end{center}
+The main theorems are in the file \file{FejesToth/Solution.lean}; see Table~\ref{tab:theorems}. The two discrete statements are formalized for $M$ divisible by $3$. The bound for all $M$ is the lemma \lean{discrete_of_integral}, applied to \lean{target_integral_bound}. The classification uses the predicate \lean{IsFrameMixture}. It states that there are a unit vector $e$ with $\mu(\{\pm e\})=\frac13$, $\mu(e^\perp)=\frac23$ and a quarter turn $J$ about $e$ with $\mu(e^\perp\cap J^{-1}A)=\mu(e^\perp\cap A)$ for all antipodally symmetric Borel sets $A$. The lemma \lean{IsFrameMixture.decomposition} restates this in the form~\eqref{eq:mixture}.
+
+\begin{table}[ht]
+\caption{Main results and the corresponding formal statements.}\label{tab:theorems}
+\small
+\begin{tabular}{ll}
+\toprule
+result & name in the namespace \file{FejesToth}\\
+\midrule
+Theorem~\ref{thm:main}, integral bound & \lean{target_integral_bound}\\
+Theorem~\ref{thm:main}, integral and discrete bounds, $3\mid M$ & \lean{target_proof}\\
+Theorem~\ref{thm:main}, attainment for $3\mid M$ & \lean{exists_equality}\\
+Theorem~\ref{thm:classification} & \lean{optimal_measure_classification}\\
+Theorem~\ref{thm:planar} & \lean{targetIntegralDim2}, \lean{equality_dim2}\\
+Proposition~\ref{prop:psd} & \lean{kernel_psd}\\
+the $27$ Fourier blocks & \lean{all_blocks_posSemidef}\\
+identities \eqref{eq:I1}--\eqref{eq:I5} & \lean{identity_I1}, \dots, \lean{identity_I5}\\
+Theorem~\ref{thm:cyclic} & \lean{cyclic_inequality}, \lean{strict_cyclic_inequality}\\
+Lemma~\ref{lem:frame} & \lean{frame_pos}\\
+Lemma~\ref{lem:cluster} & \lean{cluster_pos_bound}, \lean{cluster_neg_bound}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Some statements of this paper are not part of the formal development: the rank relation~\eqref{eq:V-relation} and Table~\ref{tab:blocks}, which are replaced by the certificates of Remark~\ref{rem:sos}, as well as Corollary~\ref{cor:discrete-equality} and Remark~\ref{rem:not-divisible}.
+
+\subsection{File map}
+Table~\ref{tab:files} lists the modules by subject.
+
+\begin{table}[ht]
+\caption{The modules in the directory \texttt{FejesToth}.}\label{tab:files}
+\small
+\begin{tabular}{p{0.33\textwidth}p{0.6\textwidth}}
+\toprule
+subject & modules\\
+\midrule
+statements and conclusions & \lean{Statement}, \lean{Solution}\\
+reduction, Section~\ref{sec:reduction} & \lean{PSDKernel}, \lean{Reduction}, \lean{Master}\\
+kernel, Section~\ref{sec:kernel} & \lean{Kernel}, \lean{KernelContinuity}\\
+positivity, Section~\ref{sec:psd} & \lean{Rounding}, \lean{Certificate}, \lean{CertificateCheck}, \lean{PSD}, \lean{FourierBlocks}\\
+identities, Section~\ref{sec:identities} & \lean{Identities}, \lean{EqualityTriples}\\
+triangles and variations & \lean{SphericalTrig}, \lean{TrigMonotone}, \lean{TriangleFlow}\\
+local analysis & \lean{FrameProof}, \lean{ClusterProof}, \lean{Coverage}\\
+interval arithmetic, sine table & \lean{DyadicInterval}, \lean{CertSinTable}, \lean{SinTable.Check}, \lean{SinTable.Part1}, \dots, \lean{SinTable.Part4}\\
+certificate checker & \lean{CertChecker}\\
+soundness of the checker & \lean{CertArithSound}, \lean{CertTablesSound}, \lean{CertLoops}, \lean{CertTotal}, \lean{CertFlow}, \lean{CertCand}, \lean{CertLeaf}, \lean{CertGeom}, \lean{CertEnc}, \lean{CertDeriv}, \lean{CertLeafSound}, \lean{CertRun}\\
+certificate data & \lean{Certs.Shard01}, \dots, \lean{Certs.Shard60}, \lean{Certs.Cover}\\
+cyclic inequality & \lean{CyclicProof}\\
+planar case, Section~\ref{sec:planar} & \lean{Dim2}\\
+classification, Section~\ref{sec:classification} & \lean{EqualitySupport}, \lean{EqualityMeasures}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{The certificate in the formal proof}
+The checker of Section~\ref{sec:certificate} is a function on natural numbers and integers, defined in the module \lean{CertChecker}. Its correctness is proved in the soundness modules: if it accepts a tree for a region, then the region contains no counterexample to Proposition~\ref{prop:minimum}. The data are divided into $684$ subtrees with $39249$ leaves in total, stored in $60$ modules, and the module \lean{Certs.Cover} combines them into the nine regions of Table~\ref{tab:regions}. Each subtree is encoded as one natural number, and its acceptance is proved by \texttt{decide +kernel}. So the computation is carried out by the kernel of Lean, using its built-in arithmetic on natural numbers. No compiled code is trusted; in particular \lean{native_decide} is not used.
+
+\subsection{Axioms and independent replay}
+The development contains no \lean{sorry} and declares no axioms. The command \texttt{\#print axioms} reports for each of the four theorems \lean{target_proof}, \lean{target_integral_bound}, \lean{optimal_measure_classification} and \lean{targetIntegralDim2} exactly the three standard axioms \lean{propext}, \lean{Classical.choice} and \lean{Quot.sound}. A traversal of all $3957$ constants of the library, and of everything on which they depend, finds the same three axioms. In addition, the compiled declarations of each of the $105$ modules were checked again by the separate program \lean{leanchecker}, one module per process; all $105$ were accepted. The root module only contains imports.
+
+\subsection{Reproduction}
+The following commands fetch the compiled Mathlib files and build the development.
+\begin{verbatim}
+lake exe cache get
+lake build FejesToth.CertChecker
+for i in $(seq -w 1 60); do lake build FejesToth.Certs.Shard$i; done
+lake build FejesToth
+\end{verbatim}
+The loop builds the $60$ certificate modules one at a time. A direct call of \texttt{lake build FejesToth} gives the same result, but it may check many of these modules at once, and each of them needs its own memory. The axioms are printed by
+\begin{verbatim}
+lake env lean workspace/s9_axioms_check.lean
+\end{verbatim}
+and a single module is replayed by, for example,
+\begin{verbatim}
+lake env leanchecker FejesToth.Solution
+\end{verbatim}
+The argument of \lean{leanchecker} is treated as a prefix. The call \texttt{leanchecker FejesToth} therefore replays all modules in one process and needs a large amount of memory, more than $16$ gigabytes in our experience; it should be replaced by a loop over the modules.
+
+\section{Higher dimensions}\label{sec:outlook}
+
+The analogous questions in $\R^d$ for $d\ge4$, and the exact discrete maximum in $\R^3$ when $3$ does not divide $M$, are not settled by the results of this paper. They are the subject of separate investigations.
+
+% ---------------------------------------------------------------------------
+% BIBLIOGRAPHY STATUS: the entries below have not been compared with the
+% publishers' records. Check title, year, volume and pages of each entry marked
+% [CITATION TO VERIFY] and add DOIs before submission.
+% ---------------------------------------------------------------------------
+\begin{thebibliography}{99}
+
+% [CITATION TO VERIFY] [DOI PLACEHOLDER]
+\bibitem{BachocVallentin2008}
+C.~Bachoc and F.~Vallentin,
+\emph{New upper bounds for kissing numbers from semidefinite programming},
+J. Amer. Math. Soc. \textbf{21} (2008), 909--924.
+
+% [CITATION TO VERIFY] [AUTHOR PLACEHOLDER] full author list; [TITLE PLACEHOLDER]
+\bibitem{BenAv2026}
+Ben-Av et al.,
+preprint, 2026, \url{https://arxiv.org/abs/2612.31643}.
+
+% [CITATION TO VERIFY] [DOI PLACEHOLDER]
+\bibitem{BFGMPV2022}
+D.~Bilyk, D.~Ferizovi\'c, A.~Glazyrin, R.~W. Matzke, J.~Park, and O.~Vlasiuk,
+\emph{Potential theory with multivariate kernels},
+Math. Z. \textbf{301} (2022), 2907--2935.
+
+% [CITATION TO VERIFY] [DOI PLACEHOLDER]
+\bibitem{BGMPV2022}
+D.~Bilyk, A.~Glazyrin, R.~Matzke, J.~Park, and O.~Vlasiuk,
+\emph{Optimal measures for $p$-frame energies on spheres},
+Rev. Mat. Iberoam. \textbf{38} (2022), 1129--1160.
+
+% [CITATION TO VERIFY] [DOI PLACEHOLDER]
+\bibitem{BilykMatzke2019}
+D.~Bilyk and R.~W. Matzke,
+\emph{On the Fejes T\'oth problem about the sum of angles between lines},
+Proc. Amer. Math. Soc. \textbf{147} (2019), 51--59.
+
+% [CITATION TO VERIFY] [DOI PLACEHOLDER]
+\bibitem{FejesToth1959}
+L.~Fejes T\'oth,
+\emph{\"Uber eine Punktverteilung auf der Kugel},
+Acta Math. Acad. Sci. Hungar. \textbf{10} (1959), 13--19.
+
+% [CITATION TO VERIFY] [DOI PLACEHOLDER]
+\bibitem{FodorVighZarnocz2016}
+F.~Fodor, V.~V\'{\i}gh, and T.~Zarn\'ocz,
+\emph{On the angle sum of lines},
+Arch. Math. (Basel) \textbf{106} (2016), 91--100.
+
+% [CITATION TO VERIFY] [DOI PLACEHOLDER]
+\bibitem{LimMcCann2022}
+T.~Lim and R.~J. McCann,
+\emph{Maximizing expected powers of the angle between pairs of points in projective space},
+Probab. Theory Related Fields \textbf{184} (2022), 1197--1214.
+
+% [CITATION TO VERIFY] [DOI PLACEHOLDER]
+\bibitem{Mathlib}
+The mathlib Community,
+\emph{The Lean mathematical library},
+in: Proceedings of the 9th ACM SIGPLAN International Conference on Certified Programs and Proofs (CPP 2020), ACM, 2020, 367--381.
+
+% [CITATION TO VERIFY] [DOI PLACEHOLDER]
+\bibitem{Lean4}
+L.~de Moura and S.~Ullrich,
+\emph{The Lean 4 theorem prover and programming language},
+in: Automated Deduction -- CADE 28, Lecture Notes in Comput. Sci. \textbf{12699}, Springer, 2021, 625--635.
+
+\end{thebibliography}
+
+\end{document}
