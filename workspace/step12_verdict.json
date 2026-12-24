@@ -1,0 +1,150 @@
+{
+ "step": 12,
+ "verdict": "PARTIAL",
+ "milestone_1_three_circles_all_M": "PROVED",
+ "milestone_2_target_discrete_large_M": "NOT_PROVED",
+ "target_discrete_pairs_large_M": "NOT_PROVED",
+ "missing": [
+  "Case I (non-cross limit) local analysis",
+  "Case II (near-cross limit) local analysis",
+  "final assembly"
+ ],
+ "build": {
+  "command": "lake build FejesToth.DiscreteAsymptotic",
+  "exit": 0,
+  "warnings_total": 1,
+  "errors": 0,
+  "last_line": "Build completed successfully (6141 jobs).",
+  "warnings_in_new_files": 0,
+  "warning_note": "The single warning is the Lake notice about the vendored batteries package: docs/README.md is a symlink checked out as a file. No Lean source is affected; the notice predates step 12 (see step9 logs)."
+ },
+ "axioms": {
+  "FejesToth.Discrete.three_circles": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ],
+  "FejesToth.Discrete.three_circles_frame": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ],
+  "FejesToth.Discrete.three_circles_pairs": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ],
+  "FejesToth.Discrete.sum_le_all": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ],
+  "FejesToth.Discrete.discrete_defect": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ],
+  "FejesToth.Discrete.discrete_of_dvd": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ],
+  "FejesToth.Discrete.potential_gt": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ],
+  "FejesToth.Discrete.violating_limit": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ],
+  "FejesToth.Discrete.mixture_dichotomy": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ],
+  "FejesToth.Discrete.violating_structure": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ],
+  "FejesToth.Discrete.tendsto_uniform": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ],
+  "FejesToth.Discrete.cluster_energy": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ],
+  "FejesToth.Discrete.circle_same_strict": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ],
+  "FejesToth.Discrete.table_product": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ],
+  "FejesToth.Discrete.table_linear": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ],
+  "FejesToth.Discrete.axis_equator": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ],
+  "FejesToth.Discrete.lineAngle_heights_le": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ]
+ },
+ "axioms_all_standard": true,
+ "forbidden_words": {},
+ "cjk_characters": {},
+ "leanchecker": {
+  "modules": 13,
+  "passed": 13,
+  "failed": 0,
+  "exit_codes": {
+   "AxisEquator": 0,
+   "Cells": 0,
+   "Compactness": 0,
+   "Cuts": 0,
+   "Defs": 0,
+   "Dichotomy": 0,
+   "Energy": 0,
+   "Landscape": 0,
+   "NearSet": 0,
+   "PairBounds": 0,
+   "Stability": 0,
+   "ThreeCircles": 0,
+   "Trig": 0
+  }
+ },
+ "sources_newer_than_olean": [],
+ "tracked_files_modified": [],
+ "statement_sha256": "801d472f0503c4864df8b64994564d61e3b09527c50f8bf65e102b6584e2f3e9",
+ "source_sha256": {
+  "FejesToth/DiscreteAsymptotic/AxisEquator.lean": "eaa62b99e0ead81b0d41581bd321279b94b3e49cf814692dab5402d1d9591cce",
+  "FejesToth/DiscreteAsymptotic/Cells.lean": "65ac739d86a589d16820341107b5b1f61e56d349c0fee3dd23f29c21f244decf",
+  "FejesToth/DiscreteAsymptotic/Compactness.lean": "348f0f9347690a3c3256834eb6cb5972247871256eb179d8cbb89d27c7bb0e78",
+  "FejesToth/DiscreteAsymptotic/Cuts.lean": "0b4ffe1eebe24e8ce58a9aabf788bd015966941b0bec05ffb74650a6840c93a5",
+  "FejesToth/DiscreteAsymptotic/Defs.lean": "77f5cf54c3334a3512413d7a83b93055dae25e52528e6e15a8ed6af23fd43a5f",
+  "FejesToth/DiscreteAsymptotic/Dichotomy.lean": "1cd04477e3c14cc2281f48d447fbbdcde9933a10819427bbcbbf1a19495cc9e9",
+  "FejesToth/DiscreteAsymptotic/Energy.lean": "86e005faa185dcf2fa8864e8fccfb83d74961091c744ec9776c57e41bf1fa48d",
+  "FejesToth/DiscreteAsymptotic/Landscape.lean": "bf5473aa78805f1c861e6c70b6f9c9d3554c12346b08810160eac1fad7f6ade8",
+  "FejesToth/DiscreteAsymptotic/NearSet.lean": "66f4b5b669dea2aa3af2bac2a7af4fc414c70b517e50d6036c9d14891f2719e2",
+  "FejesToth/DiscreteAsymptotic/PairBounds.lean": "20632332bbb73d0cfa388b561bc433fcf1aa54f08f7defea7572c02219cf7ffd",
+  "FejesToth/DiscreteAsymptotic/Stability.lean": "8bfca4f573e6b275ff3a1f2647fdfa085308c9589655935467d2692fb9abea01",
+  "FejesToth/DiscreteAsymptotic/ThreeCircles.lean": "96619deb02c0f5c99ac2e87d8bf4e9ab7d4e9280e8c75b948a9960fb9eda8018",
+  "FejesToth/DiscreteAsymptotic/Trig.lean": "02692cfbb58b6e6b6b2246d6d8bd0ff189db3c5569f8e1fca09fc061e0e3cff4",
+  "FejesToth/DiscreteAsymptotic.lean": "53aeefd368832acd8bd1cb3424290e101b1758866c73f0ac68478c9bf8167927"
+ }
+}
