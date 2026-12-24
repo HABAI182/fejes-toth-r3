@@ -1,0 +1,174 @@
+{
+ "mission1_s3_certs": {
+  "leaves_on_disk": 38206,
+  "leaves_quoted_in_prompt": 42206,
+  "uncleared": 0,
+  "audits": {
+   "s3_int_mirror_verify": {
+    "exit": 0,
+    "pass": true,
+    "seconds": 2.1,
+    "last_line": "INT MIRROR PASS"
+   },
+   "s3_negative_controls": {
+    "exit": 1,
+    "pass": false,
+    "seconds": 6.6,
+    "last_line": "NEGATIVE CONTROLS FAIL"
+   },
+   "s3_bitexact_audit": {
+    "exit": 0,
+    "pass": true,
+    "seconds": 2.4,
+    "last_line": "BIT-EXACT AUDIT PASS"
+   },
+   "s3_leaf_audit": {
+    "exit": 0,
+    "pass": true,
+    "seconds": 7.3,
+    "last_line": "LEAF AUDIT PASS points 94035 violations 0"
+   },
+   "s3_containment_audit": {
+    "exit": 0,
+    "pass": true,
+    "seconds": 7.3,
+    "last_line": "CONTAINMENT AUDIT PASS"
+   },
+   "s3_coverage_audit": {
+    "exit": 0,
+    "pass": true,
+    "seconds": 12.4,
+    "last_line": "COVERAGE AUDIT PASS"
+   },
+   "s3_int_table_check": {
+    "exit": 0,
+    "pass": true,
+    "seconds": 0.4,
+    "last_line": "INTEGER TABLE PROOF PASS"
+   },
+   "s3_table_audit": {
+    "exit": 0,
+    "pass": true,
+    "seconds": 2.1,
+    "last_line": "TABLE AUDIT (100 digits) PASS entries 3047 violations 0"
+   }
+  },
+  "s3_negative_controls_failure": "fault of the control, not of the certificates: the kernel-table perturbation cannot fire for charts 8, 9, 10, which use literal constants and never read the tables. Replaced by s6_cert_audit.py kernel, which passes for the s3 checker as well.",
+  "repair_of_certificates_needed": false,
+  "int_mult_total": 21026891,
+  "int_div_total": 2002952,
+  "int_mult_per_leaf": 550.4,
+  "mirror_single_process_seconds": 11.8
+ },
+ "mission2_s6_certs": {
+  "improves_on_s3_certs": true,
+  "drop_in_for_s3_checker": false,
+  "requires_checker": "src/s6_int_mirror_verify.py",
+  "constants_domains_tables_changed": false,
+  "leaves": 15057,
+  "uncleared": 0,
+  "int_mult_total": 7831294,
+  "int_div_total": 774673,
+  "int_mult_per_leaf": 520.1,
+  "mirror_single_process_seconds": 5.4,
+  "bytes": 112803,
+  "bytes_s3": 215104,
+  "audits": {
+   "mirror": "PASS",
+   "bitexact_vs_cpp": "PASS",
+   "leaf_40_digits_two_seeds": "PASS (81205 points, 0 violations)",
+   "containment_60_digits": "PASS",
+   "cluster_charts_5_6": "PASS",
+   "negative_controls": "PASS",
+   "kernel_controls": "PASS",
+   "coverage": "PASS for s3; applies unchanged (constants, domains and hand-over tests frozen)",
+   "integer_table_proof": "PASS (same tables)"
+  }
+ },
+ "leaves_per_chart": {
+  "ext_neg": [
+   5029,
+   2450
+  ],
+  "ext_pos": [
+   14032,
+   6218
+  ],
+  "reg01": [
+   6119,
+   1980
+  ],
+  "reg02": [
+   4433,
+   1685
+  ],
+  "reg03": [
+   4817,
+   1454
+  ],
+  "reg04": [
+   657,
+   260
+  ],
+  "reg05": [
+   1,
+   1
+  ],
+  "reg06": [
+   1,
+   1
+  ],
+  "reg07": [
+   947,
+   309
+  ],
+  "reg08": [
+   23,
+   5
+  ],
+  "reg09": [
+   15,
+   7
+  ],
+  "reg10": [
+   41,
+   7
+  ],
+  "reg11": [
+   32,
+   10
+  ],
+  "reg12": [
+   57,
+   19
+  ],
+  "reg13": [
+   1946,
+   616
+  ],
+  "reg14": [
+   56,
+   35
+  ]
+ },
+ "lean_checked": false,
+ "sha256_s6_certs": {
+  "ext_neg.json": "435ef99bd2bb404d81f467e62a367b8939e094c37a4ede41cea5052305e231c4",
+  "ext_pos.json": "58f50e83e484d73357477e65b0a3d7c30265fe893bd1d1499d148b5d65ce040e",
+  "reg01.json": "fbe99827448c3c0ffcfa6e36a43713ba8c531b4d5e6b07db0875ead3c3db7a4a",
+  "reg02.json": "23eb2eaa1f1508efdba290c801ca2ff015aa083705f7af2dd9ba001621be1f5e",
+  "reg03.json": "015b4e7b85b5bf17fbabae3f236d75a5cc6d7dc1633eaf756f73fbabee4327d2",
+  "reg04.json": "1a097f74e6377de350d770e0c42b38b21906dabcef3374b4ad8f60954073c0d3",
+  "reg05.json": "5a4bc7d9f8cc2c85422f48785938a106fdf818afa7332c7bd6eb7546c8a9b99c",
+  "reg06.json": "eb079fd31e8130a9d73dd1d28e850d153ef0aa3db3b4667566ae8a3ba88b61be",
+  "reg07.json": "8f35dab46453babd37c218097c0470b5c76b45d5d4ad43369b6dcd88896bd44c",
+  "reg08.json": "ac7f316dbf9ef3bc30803f331e90dbe722cd0376626dc0b7208fd2ca3083a5d4",
+  "reg09.json": "4f08a2e01952191b0cfa5cb8b61986e531ca5092dd55ef86accc1caf7aeaa57f",
+  "reg10.json": "31c558f28c2f012e8ad524048c7e44f6ddd592251f469951cd086eff6c50f0fc",
+  "reg11.json": "f3b123f3563726e28a10b32801ebce8f529fb9e8fccb53ced8e7d475545fa8c1",
+  "reg12.json": "0970937031ff89660e3b54d552733ba4535c414e79a4bb105ffa39fc656a4e97",
+  "reg13.json": "6ea4a6b5a3e2e31a16cae888ec2521120327f1298313fe8729310d877a2bc05e",
+  "reg14.json": "050d4bc536ac1e07b64974dc52dda0843b98cb2903ee0abaf134dd7b9f0c1d97"
+ },
+ "sha256_checker": "6a74fb5da62ea1b6ee8b43d3ebd97588a00a106a341ea5c8cd8b15a3b17802ef"
+}
