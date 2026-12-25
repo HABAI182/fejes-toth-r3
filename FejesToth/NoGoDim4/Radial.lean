@@ -49,9 +49,9 @@ noncomputable def Q1 (a c : ℝ) : ℝ := -(c ^ 2 * (3 / 2 * (π / 2 * sin a ^ 2
 lemma psiA_of_mem {a : ℝ} (h0 : 0 ≤ a) (h1 : a ≤ π / 2) : psiA a = π / 2 * sin a ^ 2 - a := by
   rw [psiA, ang_of_mem h0 h1]
 
-namespace InvKernel
+namespace InvBase
 
-lemma eq_kap' (h : InvKernel n k) {p q c : ℝ} {x y z : Vec n} (hx : ‖x‖ = 1) (hy : ‖y‖ = 1)
+lemma eq_kap' (h : InvBase n k) {p q c : ℝ} {x y z : Vec n} (hx : ‖x‖ = 1) (hy : ‖y‖ = 1)
     (hz : ‖z‖ = 1) (e1 : inner ℝ x y = cos p) (e2 : inner ℝ x z = cos q)
     (e3 : inner ℝ y z = cos p * cos q + sin p * sin q * clamp c) : k x y z = kap k p q c := by
   refine h.gram hx hy hz (norm_ee _) (norm_near _) (norm_far _ _) ?_ ?_ ?_
@@ -59,16 +59,20 @@ lemma eq_kap' (h : InvKernel n k) {p q c : ℝ} {x y z : Vec n} (hx : ‖x‖ = 
   · rw [e2, inner_comb0]
   · rw [e3, inner_comb_comb]; ring
 
-lemma eq_kap (h : InvKernel n k) {p q c : ℝ} (hc : c ^ 2 ≤ 1) {x y z : Vec n} (hx : ‖x‖ = 1)
+lemma eq_kap (h : InvBase n k) {p q c : ℝ} (hc : c ^ 2 ≤ 1) {x y z : Vec n} (hx : ‖x‖ = 1)
     (hy : ‖y‖ = 1) (hz : ‖z‖ = 1) (e1 : inner ℝ x y = cos p) (e2 : inner ℝ x z = cos q)
     (e3 : inner ℝ y z = cos p * cos q + sin p * sin q * c) : k x y z = kap k p q c :=
   h.eq_kap' hx hy hz e1 e2 (by rw [e3, clamp_of_sq hc])
 
-lemma kap_symm (h : InvKernel n k) (p q c : ℝ) : kap k p q c = kap k q p c := by
+lemma kap_symm (h : InvBase n k) (p q c : ℝ) : kap k p q c = kap k q p c := by
   rw [kap, (h.psd _).1]
   refine h.eq_kap' (norm_ee _) (norm_far _ _) (norm_near _) (inner_comb0 _ _ _ _)
     (inner_comb0 _ _ _ _) ?_
   rw [inner_comb_comb]; ring
+
+end InvBase
+
+namespace InvKernel
 
 /-- **Folding in the first distance.** -/
 lemma kap_fold (h : InvKernel n k) (a : ℝ) {q c : ℝ} (hc : c ^ 2 ≤ 1) :
@@ -179,20 +183,39 @@ lemma Gam_neg_one (h : InvKernel n k) {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) 
     ang_of_mem hb (by linarith), ang_of_mem (by linarith) hab]
   ring
 
-/-! ### The block kernel is measurable, bounded and positive semidefinite -/
+/-! ### The centered block kernel of an invariant family
 
-lemma bddMeas_Gam (h : InvKernel n k) (a b : ℝ) : BddMeas (Gam k a b) := by
+`cen k a b` is defined for every invariant family. It equals `Gam k a b` for an exact kernel. -/
+
+end InvKernel
+
+/-- The block kernel, centered with the values of `k` itself. -/
+noncomputable def cen (k : Vec n → Vec n → Vec n → ℝ) (a b t : ℝ) : ℝ :=
+  kap k a b t - k (ee n 0) (comb n (cos a) (sin a) 0 0) (ee n 0) -
+    k (ee n 0) (comb n (cos b) (sin b) 0 0) (ee n 0) + k (ee n 0) (ee n 0) (ee n 0)
+
+namespace InvBase
+
+lemma cen_symm (h : InvBase n k) (a b t : ℝ) : cen k a b t = cen k b a t := by
+  rw [cen, cen, h.kap_symm]; ring
+
+end InvBase
+
+lemma InvKernelAt.bddMeas_cen {C : ℝ} (h : InvKernelAt n C k) (a b : ℝ) :
+    BddMeas (cen k a b) := by
   have h1 : BddMeas (kap k a b) := by
     refine ⟨h.meas _ _ _ ?_ fun t => norm_far _ _, ?_⟩
     · unfold comb; fun_prop
-    · obtain ⟨B, hB⟩ := h.bdd
-      exact ⟨B, fun x => hB _ _ _⟩
-  have h2 := h1.add (BddMeas.const (X := ℝ)
-    (-(Cd (n + 4) - ang a + tauA n a / 2) - (Cd (n + 4) - ang b + tauA n b / 2) + Cd (n + 4)))
-  have e : Gam k a b = fun t => kap k a b t +
-      (-(Cd (n + 4) - ang a + tauA n a / 2) - (Cd (n + 4) - ang b + tauA n b / 2) +
-        Cd (n + 4)) := funext fun t => by rw [Gam]; ring
+    · exact ⟨_, fun x => h.bound _ _ _⟩
+  have h2 := h1.add (BddMeas.const (X := ℝ) (-k (ee n 0) (comb n (cos a) (sin a) 0 0) (ee n 0) -
+    k (ee n 0) (comb n (cos b) (sin b) 0 0) (ee n 0) + k (ee n 0) (ee n 0) (ee n 0)))
+  have e : cen k a b = fun t => kap k a b t +
+      (-k (ee n 0) (comb n (cos a) (sin a) 0 0) (ee n 0) -
+        k (ee n 0) (comb n (cos b) (sin b) 0 0) (ee n 0) + k (ee n 0) (ee n 0) (ee n 0)) :=
+    funext fun t => by rw [cen]; ring
   rw [e]; exact h2
+
+namespace InvBase
 
 /-- The point at distance `a` in direction `u`. -/
 noncomputable def pt (n : ℕ) (a : ℝ) (u : S2) : Vec n :=
@@ -212,13 +235,17 @@ lemma norm_pt (a : ℝ) (u : S2) : ‖pt n a u‖ = 1 :=
 
 lemma inner_e0_pt (a : ℝ) (u : S2) : inner ℝ (ee n 0) (pt n a u) = cos a := inner_comb0 _ _ _ _
 
-lemma centered_pt (h : InvKernel n k) (a b : ℝ) (u v : S2) :
+lemma centered_pt (h : InvBase n k) (a b : ℝ) (u v : S2) :
     k (ee n 0) (pt n a u) (pt n b v) - k (ee n 0) (pt n a u) (ee n 0) -
-      k (ee n 0) (ee n 0) (pt n b v) + k (ee n 0) (ee n 0) (ee n 0) = Gam k a b (dotS u v) := by
+      k (ee n 0) (ee n 0) (pt n b v) + k (ee n 0) (ee n 0) (ee n 0) = cen k a b (dotS u v) := by
+  have e (a : ℝ) (u : S2) : k (ee n 0) (pt n a u) (ee n 0) =
+      k (ee n 0) (comb n (cos a) (sin a) 0 0) (ee n 0) := by
+    refine h.gram (norm_ee _) (norm_pt _ _) (norm_ee _) (norm_ee _) (norm_near _) (norm_ee _)
+      ?_ rfl ?_
+    · rw [inner_e0_pt, inner_comb0]
+    · rw [real_inner_comm, inner_e0_pt, real_inner_comm, inner_comb0]
   rw [h.eq_kap (dotS_sq_le u v) (norm_ee _) (norm_pt _ _) (norm_pt _ _) (inner_e0_pt _ _)
-    (inner_e0_pt _ _) (inner_pt _ _ _ _), (h.psd _).1 (pt n a u) (ee n 0),
-    h.value_J0 a (norm_ee _) (norm_pt _ _) (inner_e0_pt _ _),
-    h.value_J0 b (norm_ee _) (norm_pt _ _) (inner_e0_pt _ _), h.value_xxx (norm_ee _), Gam]
+    (inner_e0_pt _ _) (inner_pt _ _ _ _), (h.psd _).1 (ee n 0) (pt n b v), e, e, cen]
 
 /-- Two maps into a positive semidefinite kernel give a positive semidefinite block. -/
 lemma _root_.FejesToth.IsPSDKernel.block {X Y : Type*} {l : X → X → ℝ} (hl : IsPSDKernel l)
@@ -235,16 +262,28 @@ lemma _root_.FejesToth.IsPSDKernel.block {X Y : Type*} {l : X → X → ℝ} (hl
       ← Finset.sum_add_distrib]
     exact Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => by ring
 
-lemma psd_Gam (h : InvKernel n k) (a b x y : ℝ) : IsPSDKernel fun u v : S2 =>
-    x ^ 2 * Gam k a a (dotS u v) + 2 * x * y * Gam k a b (dotS u v) +
-      y ^ 2 * Gam k b b (dotS u v) := by
+lemma psd_cen (h : InvBase n k) (a b x y : ℝ) : IsPSDKernel fun u v : S2 =>
+    x ^ 2 * cen k a a (dotS u v) + 2 * x * y * cen k a b (dotS u v) +
+      y ^ 2 * cen k b b (dotS u v) := by
   have h1 := ((h.psd (ee n 0)).centered (ee n 0)).block (pt n a) (pt n b) x y
   simp only [h.centered_pt] at h1
-  have e : (fun u v : S2 => x ^ 2 * Gam k a a (dotS u v) + 2 * x * y * Gam k a b (dotS u v) +
-      y ^ 2 * Gam k b b (dotS u v)) = fun u v => x ^ 2 * Gam k a a (dotS u v) +
-        x * y * (Gam k a b (dotS u v) + Gam k b a (dotS u v)) + y ^ 2 * Gam k b b (dotS u v) := by
-    funext u v; rw [h.Gam_symm b a]; ring
+  have e : (fun u v : S2 => x ^ 2 * cen k a a (dotS u v) + 2 * x * y * cen k a b (dotS u v) +
+      y ^ 2 * cen k b b (dotS u v)) = fun u v => x ^ 2 * cen k a a (dotS u v) +
+        x * y * (cen k a b (dotS u v) + cen k b a (dotS u v)) + y ^ 2 * cen k b b (dotS u v) := by
+    funext u v; rw [h.cen_symm b a]; ring
   rw [e]; exact h1
+
+end InvBase
+
+namespace InvKernel
+
+/-- For an exact kernel the two centered block kernels agree. -/
+lemma cen_eq (h : InvKernel n k) (a b t : ℝ) : cen k a b t = Gam k a b t := by
+  have e (a : ℝ) : k (ee n 0) (comb n (cos a) (sin a) 0 0) (ee n 0) =
+      Cd (n + 4) - ang a + tauA n a / 2 := by
+    rw [(h.psd _).1]
+    exact h.value_J0 a (norm_ee _) (norm_near _) (inner_comb0 _ _ _ _)
+  rw [cen, e, e, h.value_xxx (norm_ee _), Gam]
 
 /-! ### The inequality on line triples -/
 

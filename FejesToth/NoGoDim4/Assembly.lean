@@ -145,6 +145,20 @@ noncomputable def Gpart (k : Vec n → Vec n → Vec n → ℝ) (i j : ℕ) (c :
   if i < 2 then if j < 4 then -Gam k (sd i) (sd (j - 2)) (-c) else 0
   else if j < 4 then Gam k (sd (i - 2)) (sd (j - 2)) c else 0
 
+/-- The dual certificate inequality for three block functions. It involves finitely many values. -/
+def DualIneq (γ₀ γ₁ γ₂ : ℝ → ℝ) : Prop :=
+  (terms.map fun t => t.w0 * γ₀ t.c + t.w1 * γ₁ t.c + t.w2 * γ₂ t.c).sum ≤
+    (12622 * γ₀ 1 + 7194 * γ₁ 1 + 12596 * γ₂ 1) + (223 * γ₀ (-1) + 534 * γ₁ (-1) + 140 * γ₂ (-1))
+
+/-- The dual inequality holds for invariant kernels at every constant. This is the only step which
+uses measurability. -/
+theorem InvKernelAt.dualIneq {C : ℝ} (h : InvKernelAt n C k) :
+    DualIneq (cen k (sd 0) (sd 0)) (cen k (sd 0) (sd 1)) (cen k (sd 1) (sd 1)) :=
+  dual_nonneg (h.bddMeas_cen (sd 0) (sd 0)) (h.bddMeas_cen (sd 0) (sd 1))
+    (h.bddMeas_cen (sd 1) (sd 1)) (h.psd_cen (sd 0) (sd 1))
+    (a := 12622) (b := 7194) (c := 12596) (a' := 223) (b' := 534) (c' := 140)
+    (by constructor <;> norm_num) (by constructor <;> norm_num) terms terms_interior cert_modes
+
 namespace InvKernel
 
 /-- Every vertex value is known up to the block kernel. -/
@@ -224,12 +238,11 @@ lemma slack (h : InvKernel n k) {p q r : ℕ} {w : ℤ} (ht : (p, q, r, w) ∈ t
   simp only [A0, A1, Ex.eval, ← sd.eq_def]
   linarith
 
-/-- **There is no invariant three-point kernel.** -/
-theorem false (h : InvKernel n k) : False := by
-  have hdual := dual_nonneg (h.bddMeas_Gam (sd 0) (sd 0)) (h.bddMeas_Gam (sd 0) (sd 1))
-    (h.bddMeas_Gam (sd 1) (sd 1)) (h.psd_Gam (sd 0) (sd 1))
-    (a := 12622) (b := 7194) (c := 12596) (a' := 223) (b' := 534) (c' := 140)
-    (by constructor <;> norm_num) (by constructor <;> norm_num) terms terms_interior cert_modes
+/-- **There is no invariant exact kernel** whose block kernels satisfy the dual inequality. -/
+theorem false (h : InvKernel n k)
+    (hdual : DualIneq (Gam k (sd 0) (sd 0)) (Gam k (sd 0) (sd 1)) (Gam k (sd 1) (sd 1))) :
+    False := by
+  rw [DualIneq] at hdual
   have p0 := sd_pos 0
   have p1 := sd_pos 1
   have h01 : sd 0 ≤ sd 1 := by rw [sd0, sd1]; linarith [pi_pos]

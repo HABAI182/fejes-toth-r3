@@ -1,0 +1,97 @@
+{
+ "step": 13,
+ "verdict": "PASS_WITH_OPEN_ITEMS",
+ "axioms": {
+  "theorems_checked": 22,
+  "all_standard": true,
+  "theorems": [
+   "FejesToth.Discrete.axis_equator",
+   "FejesToth.Discrete.discrete_defect",
+   "FejesToth.Discrete.target_discrete_large_M",
+   "FejesToth.Discrete.target_discrete_pairs_large_M",
+   "FejesToth.Discrete.three_circles",
+   "FejesToth.Discrete.three_circles_frame",
+   "FejesToth.Discrete.three_circles_pairs",
+   "FejesToth.IsFrameMixture.decomposition",
+   "FejesToth.NoGo.no_three_point_kernel",
+   "FejesToth.NoGo.no_three_point_kernel_any",
+   "FejesToth.NoGo.no_three_point_kernel_gap",
+   "FejesToth.NoGo.three_point_kernel_iff",
+   "FejesToth.dim2_sharp",
+   "FejesToth.discrete_of_integral",
+   "FejesToth.exists_equality",
+   "FejesToth.floor_attained",
+   "FejesToth.isFrameMixture_of_decomposes",
+   "FejesToth.optimal_iff_decomposes",
+   "FejesToth.optimal_measure_classification",
+   "FejesToth.targetIntegralDim2",
+   "FejesToth.target_integral_bound",
+   "FejesToth.target_proof"
+  ]
+ },
+ "library_walk": {
+  "modules": 173,
+  "constants": 5634,
+  "missing": 0,
+  "axioms_standard_only": true,
+  "source_level_unsafe_or_implemented_by": 0,
+  "duplicate_short_names": 0
+ },
+ "leanchecker": {
+  "requested": {
+   "FejesToth.AuditExtras": 0,
+   "FejesToth.NoGoDim4.Gap": 0,
+   "FejesToth.NoGoDim4.Main": 0,
+   "FejesToth.NoGoDim4.Assembly": 0,
+   "FejesToth.NoGoDim4.Averaging": 0,
+   "FejesToth.NoGoDim4.Identities": 0,
+   "FejesToth.NoGoDim4.Radial": 0
+  },
+  "this_step": "28/28",
+  "recorded_core": "105/105",
+  "recorded_discrete": "37/37",
+  "total_modules_with_declarations": 170,
+  "note": "core and discrete replays are from steps 9 and 12; their oleans are older than those logs"
+ },
+ "paper_checker": {
+  "command": "D:\\python\\python.exe src\\check_fejes_toth_paper.py",
+  "checks": 75,
+  "failures": 0,
+  "skipped": 0,
+  "damaged_copies": 38,
+  "detected": 38,
+  "exit": 0,
+  "katex_formulas": 1562
+ },
+ "latex_compile": {
+  "engine": "Tectonic 0.17.0 (XeTeX)",
+  "exit": 0,
+  "pages": 21,
+  "overfull_boxes": 0,
+  "undefined_references": 0,
+  "pdflatex_or_overleaf_tested": false
+ },
+ "protected_files_unchanged": true,
+ "bibliography": {
+  "entries": 11,
+  "agree_with_channel_N": true,
+  "independently_checked_online": false
+ },
+ "open_items": [
+  "citations not rechecked online (web search denied); author line of arXiv:2612.31643 to be confirmed",
+  "not compiled with pdfLaTeX or on Overleaf",
+  "no licence chosen",
+  "nothing committed or pushed"
+ ],
+ "committed": false,
+ "sha256": {
+  "paper/fejes_toth_r3.tex": "194b22fa7a70b39923a25926a8f4d91847dce1a053048a8a9a82d1a21fd8e4ba",
+  "README.md": "520a0c19ab8dcc4f96aebdd3ae59d6a5832f67dbb302b498354f354b69dc9707",
+  "src/check_fejes_toth_paper.py": "8ee78e831ee865856cdbf4da4fa3016498b1f789a35fa47f2923752f7b2b233c",
+  "workspace/s13_axioms_check.lean": "f04ae09f70deb376bb0ec3d24ade781bb6d80aca4f14957004b11c0795df2241",
+  "workspace/s13_library_walk.lean": "22da389dc011054901766aeb5a42be6dd53aaeee4ef08dad1e20a4b4938a36a7",
+  "FejesToth/Statement.lean": "801d472f0503c4864df8b64994564d61e3b09527c50f8bf65e102b6584e2f3e9",
+  "FejesToth/AuditExtras.lean": "da23ccfec711f92101725e82a730d48c82b9ce3383943ba440586fe47c08f929",
+  "FejesToth/NoGoDim4/Gap.lean": "f3bd5e7661cbeb696505495ac267064c89faad5ff05c86448ba25082a72bf7fe"
+ }
+}

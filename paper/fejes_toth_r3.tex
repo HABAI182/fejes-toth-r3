@@ -1,14 +1,16 @@
 \documentclass[11pt]{amsart}
-\usepackage[T1]{fontenc}
 \usepackage[margin=1in]{geometry}
+\usepackage{mathtools}
 \usepackage{amssymb}
 \usepackage{booktabs}
-\usepackage{url}
+\usepackage{enumitem}
+\usepackage{microtype}
 \usepackage[hidelinks]{hyperref}
 
 \DeclareUrlCommand\lean{\urlstyle{tt}}
 \DeclareUrlCommand\file{\urlstyle{tt}}
 
+\newtheorem{maintheorem}{Theorem}
 \newtheorem{theorem}{Theorem}[section]
 \newtheorem{proposition}[theorem]{Proposition}
 \newtheorem{lemma}[theorem]{Lemma}
@@ -37,13 +39,14 @@
 \newcommand{\turn}{\delta}
 \newcommand{\fold}{f}
 \newcommand{\dd}{\,d}
+\newcommand{\modulelist}{\raggedright\let\\\tabularnewline}
 
 \title[Sums of angles between lines in space]{The Fejes T\'oth problem on sums of angles\\ between lines in $\R^3$}
 
-% [AUTHOR PLACEHOLDER] name, affiliation, e-mail address and acknowledgements.
-\author{Author name}
-% [DATE PLACEHOLDER]
-% [ARXIV/DOI PLACEHOLDER]
+\author{Bailian He}
+\address{Zhejiang University}
+\email{hebailian@zju.edu.cn}
+\date{December 2026}
 
 \subjclass[2020]{Primary 52A40; Secondary 42A82, 90C22, 68V20}
 \keywords{Sums of angles, lines in space, positive definite kernels, three-point bounds, energy minimization, formal verification}
@@ -51,7 +54,7 @@
 \begin{document}
 
 \begin{abstract}
-In 1959 L.~Fejes T\'oth asked for the maximum of the sum of the pairwise non-obtuse angles formed by $M$ lines through the origin of $\R^3$, and conjectured that repeated copies of an orthonormal frame are optimal. We prove the corresponding integral inequality: for every Borel probability measure $\mu$ on the unit sphere, $\iint\arccos\abs{\ip xy}\dd\mu(x)\dd\mu(y)\le\pi/3$. Consequently the sum over pairs is at most $\pi M^2/6$ for every $M$, and this is the exact maximum when $3$ divides $M$. We determine all optimal measures: as measures on lines they are $\frac13\delta_e+\frac23\nu$, where $\nu$ lives on the lines orthogonal to $e$ and is invariant under the quarter turn about $e$. The proof uses an explicit piecewise polynomial three-point kernel with integer coefficients. Its positivity reduces to $27$ small Fourier blocks, and the remaining pointwise inequality is proved by local analysis near the equality set together with a finite integer certificate. All three main theorems have been formally verified in Lean~4.
+In 1959 L.~Fejes T\'oth asked for the maximum of the sum of the pairwise non-obtuse angles formed by $M$ lines through the origin of $\R^3$, and conjectured that it is attained by distributing the lines as evenly as possible over the axes of an orthonormal frame. We prove the integral form of this conjecture: the double integral of $\arccos\abs{\ip xy}$ with respect to $\mu\times\mu$ is at most $\pi/3$ for every Borel probability measure $\mu$ on the unit sphere. Hence the discrete conjecture holds whenever $3$ divides $M$, and it holds for every $M$ up to an additive error of $\pi/6$. We determine all optimal measures: as measures on lines they are $\frac13\delta_e+\frac23\nu$, where $\nu$ lives on the lines orthogonal to $e$ and is invariant under the quarter turn about $e$. From this classification we deduce by a compactness argument that the discrete conjecture holds for all sufficiently large $M$; the threshold is not explicit. The integral bound is proved with an explicit piecewise polynomial three-point kernel with integer coefficients. For $d\ge4$ we show that no three-point certificate of this kind gives the conjectured constant $(d-1)\pi/(2d)$, and that Borel certificates stay above it by a positive amount. This is a statement about the method; the conjecture in dimension $d\ge4$ remains open. All four main theorems have been formally verified in Lean~4.
 \end{abstract}
 
 \maketitle
@@ -66,55 +69,56 @@ be the angle between the lines spanned by $x$ and $y$. In 1959 L.~Fejes T\'oth~\
 \[
 \sum_{1\le i<j\le M}\theta(x_i,x_j)
 \]
-can be for $M$ lines in $\R^3$, repetitions being allowed. He conjectured that the maximum is attained by distributing the lines as evenly as possible over the three axes of an orthonormal frame. If $M=3m$, this configuration has $3m^2$ orthogonal pairs, and the sum is $3m^2\cdot\pi/2=\pi M^2/6$.
+can be for $M$ lines in $\R^3$, repetitions being allowed. He conjectured that the maximum is attained by distributing the lines as evenly as possible over the three axes of an orthonormal frame. The value of this configuration is $\frac\pi2\floor{M^2/3}$. If $M=3m$, there are $3m^2$ orthogonal pairs, and the sum is $3m^2\cdot\pi/2=\pi M^2/6$.
 
 \subsection*{Background}
-% [CITATION TO VERIFY] The descriptions of earlier results in this paragraph must be compared with the cited papers.
-Fejes T\'oth settled the cases $M\le6$ and gave an asymptotic upper bound for large $M$. The constant in this bound was improved by Fodor, V\'igh and Zarn\'ocz~\cite{FodorVighZarnocz2016} and then by Bilyk and Matzke~\cite{BilykMatzke2019}, who also treated the problem in higher dimensions. The problem belongs to the study of energies on spheres and projective spaces. There one looks for the optimal probability measures of a potential depending on the distance between two points, and optimal measures supported on small sets occur in several related problems; see Bilyk, Glazyrin, Matzke, Park and Vlasiuk~\cite{BGMPV2022} for $p$-frame energies. Lim and McCann~\cite{LimMcCann2022} study the maximization of powers of the angle between lines, where frames are optimal for sufficiently large powers.
-% [CITATION TO VERIFY] The scope "M <= 7" of the next sentence and the author list must be checked against arXiv:2612.31643.
-Recently Ben-Av et al.~\cite{BenAv2026} treated the discrete problem for $M\le7$.
-In the plane the analogous inequality, with constant $\pi/4$, is elementary; see Theorem~\ref{thm:planar}.
+Fejes T\'oth settled the cases $M\le6$ and gave an asymptotic upper bound for large $M$. The constant in this bound was improved by Fodor, V\'igh and Zarn\'ocz~\cite{FodorVighZarnocz2016} and then by Bilyk and Matzke~\cite{BilykMatzke2019}, who also treated the problem in higher dimensions. Recently Ben-Av, Chen, Goldberger and Okoudjou~\cite{BenAvChenGoldbergerOkoudjou2026} proved the discrete conjecture in $\R^3$ for $M\le7$.
+
+The problem belongs to the study of energies on spheres and projective spaces. There one looks for the optimal probability measures of a potential depending on the distance between two points. Energies of the geodesic distance on the sphere are studied by Bilyk and Dai~\cite{BilykDai2019}. Optimal measures supported on small sets occur in several related problems; see Bilyk, Glazyrin, Matzke, Park and Vlasiuk~\cite{BGMPV2021,BGMPVframe2022}. Lim and McCann~\cite{LimMcCannFT2021,LimMcCannPTRF2022} study the maximization of powers of the angle between lines, where frames are optimal for sufficiently large powers.
 
 Two-point methods compare $\theta$ with positive definite functions of $\ip xy$. We use a three-point method instead: the comparison kernel depends on a third line. Three-point bounds of this kind were introduced by Bachoc and Vallentin~\cite{BachocVallentin2008} for kissing numbers; for multivariate kernels in potential theory see~\cite{BFGMPV2022}.
 
 \subsection*{Results}
 Let $\sph\subset\R^3$ be the unit sphere. All measures are Borel measures.
 
-\begin{theorem}\label{thm:main}
-For every probability measure $\mu$ on $\sph$,
+\begin{maintheorem}\label{thm:main}
+\begin{enumerate}[label=\textup{(\alph*)}]
+\item For every probability measure $\mu$ on $\sph$,
 \begin{equation}\label{eq:main}
 \iint\theta(x,y)\dd\mu(x)\dd\mu(y)\le\frac\pi3 .
 \end{equation}
-Consequently, for every $M\ge1$ and all unit vectors $x_1,\dots,x_M\in\R^3$,
+\item For every $M\ge1$ and all unit vectors $x_1,\dots,x_M\in\R^3$,
 \begin{equation}\label{eq:discrete}
 \sum_{i,j=1}^M\theta(x_i,x_j)\le\frac\pi3M^2,\qquad
 \sum_{1\le i<j\le M}\theta(x_i,x_j)\le\frac\pi6M^2 .
 \end{equation}
-If $3$ divides $M$, both bounds in~\eqref{eq:discrete} are attained.
-\end{theorem}
+If $3$ divides $M$, both bounds are attained.
+\item For every probability measure $\mu$ on the unit circle $\mathbb{S}^1\subset\R^2$,
+\begin{equation}\label{eq:planar}
+\iint\theta(x,y)\dd\mu(x)\dd\mu(y)\le\frac\pi4 ,
+\end{equation}
+with equality for the uniform measure on two orthogonal unit vectors.
+\end{enumerate}
+\end{maintheorem}
+
+Part~(a) settles the integral form of the conjecture for all Borel probability measures on $\sph$, and part~(b) settles the discrete conjecture exactly whenever $3$ divides $M$. If $3$ does not divide $M$, then $\floor{M^2/3}=(M^2-1)/3$, so $\frac\pi6M^2$ exceeds the conjectured maximum $\frac\pi2\floor{M^2/3}$ by exactly $\pi/6$. Thus the conjectured bound for the sum over unordered pairs holds for every $M$ up to the additive constant $\pi/6$.
 
 To state the equality case we pass to lines. Since $\theta$ depends only on lines, a measure $\mu$ on $\sph$ matters only through its image $\bar\mu$ on the projective plane $\sph/\{\pm1\}$, or equivalently through its values on antipodally symmetric Borel sets. For a unit vector $e$ let $e^\perp$ be the plane orthogonal to $e$, and let $J_e$ be the rotation by $\pi/2$ about the axis $e$. It acts on the lines contained in $e^\perp$, and $J_e^2$ fixes each of them.
 
-\begin{theorem}\label{thm:classification}
-Let $\mu$ be a probability measure on $\sph$. Then equality holds in~\eqref{eq:main} if and only if there is a unit vector $e$ with
+\begin{maintheorem}\label{thm:classification}
+Let $\mu$ be a probability measure on $\sph$. Then equality holds in~\eqref{eq:main} if and only if there is a unit vector $e$ such that, as a measure on lines,
 \begin{equation}\label{eq:mixture}
 \bar\mu=\tfrac13\,\delta_{[e]}+\tfrac23\,\nu,
 \end{equation}
 where $\nu$ is a probability measure on the lines contained in $e^\perp$ which is invariant under $J_e$.
-\end{theorem}
+\end{maintheorem}
 
-For an orthonormal frame $\{e,p,q\}$ the uniform measure corresponds to $\nu=\frac12(\delta_{[p]}+\delta_{[q]})$. The rotation invariant measure on the lines of $e^\perp$ is another example, so there are optimal measures with infinite support. In general~\eqref{eq:mixture} says that $\bar\mu$ is an average of frame measures with a common axis: by invariance,
+Equation~\eqref{eq:mixture} is an identity between the values on symmetric Borel sets. It is not an identity of measures on $\sph$, because the mass $\frac13$ of the axis may be divided arbitrarily between $e$ and $-e$, and $\nu$ may be lifted to $\sph$ in many ways.
+
+Optimal measures are not unique, even up to rotation. For an orthonormal frame $\{e,p,q\}$ the uniform measure corresponds to $\nu=\frac12(\delta_{[p]}+\delta_{[q]})$. The rotation invariant measure on the lines of $e^\perp$ is another example, so there are optimal measures with infinite support. In general~\eqref{eq:mixture} says that $\bar\mu$ is an average of frame measures with a common axis: by invariance,
 \[
 \bar\mu=\int\tfrac13\bigl(\delta_{[e]}+\delta_{[p]}+\delta_{[J_ep]}\bigr)\dd\nu([p]).
 \]
-
-\begin{theorem}\label{thm:planar}
-For every probability measure $\mu$ on the unit circle $\mathbb{S}^1\subset\R^2$,
-\[
-\iint\theta(x,y)\dd\mu(x)\dd\mu(y)\le\frac\pi4 .
-\]
-Equality holds for the uniform measure on two orthogonal unit vectors.
-\end{theorem}
 
 For empirical measures Theorem~\ref{thm:classification} gives the extremal configurations.
 
@@ -126,16 +130,57 @@ Let $M=3m$. Equality holds in~\eqref{eq:discrete} if and only if the lines $\R x
 Apply Theorem~\ref{thm:classification} to $\mu=\frac1M\sum_i\delta_{x_i}$. The axis $[e]$ has multiplicity $m$, and the other $2m$ lines form a multiset in $e^\perp$ which is invariant under $J_e$. As $J_e$ has no fixed line in $e^\perp$ and $J_e^2$ is the identity on lines, the multiset splits into $m$ pairs $\{[p],[J_ep]\}$. The converse is a direct count.
 \end{proof}
 
-\begin{remark}\label{rem:not-divisible}
-If $3$ does not divide $M$, the conjectured maximum is $\frac\pi2(3m^2+2m)$ for $M=3m+1$ and $\frac\pi2(3m^2+4m+1)$ for $M=3m+2$. In both cases $\frac\pi6M^2$ exceeds this value by exactly $\pi/6$. So~\eqref{eq:discrete} determines the maximum up to an additive error of at most $\pi/6$ for every $M$, but it does not settle the discrete conjecture in these cases.
+\begin{remark}\label{rem:six-lines}
+So discrete maximizers are not unique either. For $M=6$ take the line $\R e$ twice and four lines in $e^\perp$ with angles $0$, $\frac\pi4$, $\frac\pi2$, $\frac{3\pi}4$. The eight pairs consisting of the axis and a line in $e^\perp$ contribute $4\pi$. Among the four lines in $e^\perp$ there are four pairs with angle $\frac\pi4$ and two with angle $\frac\pi2$, which contribute $2\pi$. The sum is $6\pi=\frac\pi6\cdot6^2$, the same as for an orthonormal frame taken twice.
 \end{remark}
 
-\subsection*{Outline of the proof}
+The third theorem concerns the exact discrete bound without the assumption that $3$ divides $M$.
+
+\begin{maintheorem}\label{thm:large}
+\begin{enumerate}[label=\textup{(\alph*)}]
+\item There is a number $M_0$ such that for every $M\ge M_0$ and all unit vectors $x_1,\dots,x_M\in\R^3$,
+\begin{equation}\label{eq:floor}
+\sum_{1\le i<j\le M}\theta(x_i,x_j)\le\frac\pi2\Bigl\lfloor\frac{M^2}3\Bigr\rfloor .
+\end{equation}
+\item For every $M\ge1$, inequality~\eqref{eq:floor} holds if each of the lines $\R x_i$ lies in one of three fixed mutually orthogonal planes. In particular, it holds if there is a unit vector $e$ such that each $x_i$ is $\pm e$ or orthogonal to $e$.
+\item For every $M\ge1$, equality holds in~\eqref{eq:floor} if the lines are distributed as evenly as possible over the axes of an orthonormal frame.
+\end{enumerate}
+\end{maintheorem}
+
+By (a) and~(c), the conjecture of Fejes T\'oth holds for all sufficiently large $M$. The number $M_0$ comes from a compactness argument, and our proof gives no explicit value or bound for it. Together with Theorem~\ref{thm:main} and the result of~\cite{BenAvChenGoldbergerOkoudjou2026} for $M\le7$, only the finitely many cases $8\le M<M_0$ with $3\nmid M$ remain open.
+
+In $\R^d$ the analogous conjecture is that the double integral of $\theta$ is at most
+\[
+C_d=\frac{(d-1)\pi}{2d},
+\]
+the value for the uniform measure on an orthonormal frame; $C_2=\frac\pi4$ and $C_3=\frac\pi3$. Theorem~\ref{thm:main}(a) is proved with a certificate of the following kind.
+
+\begin{definition}\label{def:certificate}
+Let $\mathbb{S}^{d-1}$ be the unit sphere of $\R^d$ and let $C\in\R$. A \emph{three-point certificate} at the constant $C$ is a real function $K_x(y,z)$ of $x,y,z\in\mathbb{S}^{d-1}$ such that $K_x$ is a positive semidefinite kernel for every $x$ and
+\begin{equation}\label{eq:certificate}
+K_x(y,z)+K_y(x,z)+K_z(x,y)\le3C-\theta(x,y)-\theta(y,z)-\theta(x,z)
+\end{equation}
+for all $x,y,z$. It is called \emph{Borel} if it is a Borel function of $(x,y,z)$.
+\end{definition}
+
+Integrating~\eqref{eq:certificate} shows that a Borel certificate at $C$ implies $\iint\theta\dd\mu\dd\mu\le C$ for all probability measures $\mu$ on $\mathbb{S}^{d-1}$; see Section~\ref{sec:reduction}.
+
+\begin{maintheorem}\label{thm:nogo}
+\begin{enumerate}[label=\textup{(\alph*)}]
+\item Let $d\ge3$. A Borel three-point certificate at the constant $C_d$ exists if and only if $d=3$.
+\item For every $d\ge4$ there is $\varepsilon_d>0$ such that there is no Borel three-point certificate at the constant $C_d+\varepsilon_d$.
+\item For every $d\ge4$ there is no three-point certificate at the constant $C_d$, measurable or not.
+\end{enumerate}
+\end{maintheorem}
+
+So for $d\ge4$ the three-point method, in the form of Definition~\ref{def:certificate}, cannot prove the conjectured bound, not even as a limit of approximate certificates. The theorem says nothing about the truth of the conjecture for $d\ge4$, which remains open, and it does not exclude other methods, for example certificates depending on more than three points.
+
+\subsection*{Outline of the proofs}
 We construct a function $K_x(y,z)$ of three lines with two properties. For each $x$ it is a positive semidefinite kernel in $(y,z)$, and
 \begin{equation}\label{eq:F}
 F(x,y,z)=\pi-\theta(x,y)-\theta(y,z)-\theta(x,z)-\bigl(K_x(y,z)+K_y(x,z)+K_z(x,y)\bigr)
 \end{equation}
-is nonnegative everywhere. Integration then gives Theorem~\ref{thm:main} (Section~\ref{sec:reduction}). The kernel is defined in Section~\ref{sec:kernel} by three small tables of integers; it is a piecewise polynomial function of two side lengths and one dihedral angle. Section~\ref{sec:psd} proves positivity. Section~\ref{sec:identities} shows that $F$ vanishes for coplanar triples and for triples in which one line is orthogonal to the other two. Section~\ref{sec:cyclic} proves that $F\ge0$ and that these are the only zeros. This step uses a finite computation, which is carried out in integer arithmetic. The planar case and the classification follow in Sections~\ref{sec:planar} and~\ref{sec:classification}. Section~\ref{sec:lean} describes the formal verification.
+is nonnegative everywhere. Integration then gives Theorem~\ref{thm:main}(a) and~(b) (Section~\ref{sec:reduction}). The kernel is defined in Section~\ref{sec:kernel} by three small tables of integers; it is a piecewise polynomial function of two side lengths and one dihedral angle. Section~\ref{sec:psd} proves positivity. Section~\ref{sec:identities} shows that $F$ vanishes for coplanar triples and for triples in which one line is orthogonal to the other two. Section~\ref{sec:cyclic} proves that $F\ge0$ and that these are the only zeros. This step uses a finite computation, which is carried out in integer arithmetic. The planar case and the classification follow in Sections~\ref{sec:planar} and~\ref{sec:classification}. Section~\ref{sec:large} treats Theorem~\ref{thm:large} and Section~\ref{sec:nogo} Theorem~\ref{thm:nogo}. For Theorem~\ref{thm:large}(a) and Theorem~\ref{thm:nogo} we describe the structure of the proofs and refer to the formal development for the complete arguments. Section~\ref{sec:lean} describes the formal verification.
 
 \section{The three-point reduction}\label{sec:reduction}
 
@@ -160,7 +205,9 @@ Let $K_x(y,z)$ be a bounded Borel function on $(\sph)^3$ such that $K_x$ is a po
 Formula~\eqref{eq:integrated} is Fubini's theorem. Its left side is nonnegative, and so is each inner integral of $K_x$ by Lemma~\ref{lem:psd-integral}; this gives~\eqref{eq:main}. Applying~\eqref{eq:main} to $\mu=\frac1M\sum_i\delta_{x_i}$ gives the first bound in~\eqref{eq:discrete}. The second is half of the first, because $\theta(x_i,x_i)=0$.
 \end{proof}
 
-If $M=3m$ and each vector of an orthonormal frame is taken $m$ times, then the sum over $i<j$ is $3m^2\cdot\frac\pi2=\frac\pi6M^2$. So Theorem~\ref{thm:main} follows once a suitable $K$ has been found.
+If $M=3m$ and each vector of an orthonormal frame is taken $m$ times, then the sum over $i<j$ is $3m^2\cdot\frac\pi2=\frac\pi6M^2$. So parts (a) and~(b) of Theorem~\ref{thm:main} follow once a suitable $K$ has been found.
+
+The proposition holds with the same proof for $\mathbb{S}^{d-1}$ and any constant $C$ in place of $\sph$ and $\frac\pi3$. The boundedness of $K$ is automatic. Indeed, \eqref{eq:certificate} with $x=y=z$ gives $K_x(x,x)\le C$. Let $t$ be the larger of $K_x(y,y)$ and $K_y(x,x)$. The triples $(x,y,y)$ and $(y,x,x)$ and the Cauchy--Schwarz inequality give $t\le3C+2\sqrt{Ct}$, so $t\le9C$ and therefore $\abs{K_x(y,z)}\le9C$.
 
 \section{The kernel}\label{sec:kernel}
 
@@ -226,7 +273,7 @@ $R_{11}$ & $0$ & $2190$ & $852$ & $2604$ & $-1032$ & $216$ & $-1500$ & $1800$ & 
 \end{tabular}
 \end{table}
 
-\subsection{The definition of $\cell$}
+\subsection{The definition of the function \texorpdfstring{$\cell$}{K}}
 Let $\ramp(t)=\min(1,\max(0,t))$ and let
 \[
 \br(p,q)=\min(p,q)-pq,\qquad p,q\in[0,1],
@@ -419,7 +466,7 @@ The angles sum to $\pi+\frac\pi8a$, so $F=0$.
 $F(x,y,z)\ge0$ for all unit vectors $x,y,z\in\R^3$, with equality if and only if $(x,y,z)$ is an equality triple.
 \end{theorem}
 
-Together with Propositions~\ref{prop:reduction} and~\ref{prop:psd} this proves Theorem~\ref{thm:main}. The rest of this section is devoted to the proof.
+Together with Propositions~\ref{prop:reduction} and~\ref{prop:psd} this proves parts (a) and~(b) of Theorem~\ref{thm:main}. The rest of this section is devoted to the proof.
 
 \subsection{Triangles of lines}
 Let $a=\theta(y,z)$, $b=\theta(x,z)$, $c=\theta(x,y)$, now in radians, and let $A,B,C$ be the dihedral angles at $x,y,z$ respectively. We may choose the signs of the vectors such that at least two of the three inner products are nonnegative. Let $\sigma=1$ if the third one is nonnegative as well, and $\sigma=-1$ otherwise. Then
@@ -594,7 +641,7 @@ All tests use integer arithmetic only. Real numbers are enclosed in intervals wh
 A counterexample yields a triangle in one of the cases (S0)--(S4). By the constraints above, its coordinates lie in one of the nine regions of Table~\ref{tab:regions}: region 0 or 2 (case (S0), $\sigma=1$, according to whether $b\ge\frac\pi{16}$), region 1 (case (S0), $\sigma=-1$), region 3 or 4 (case (S1)), region 5 or 6 (case (S2)), region 7 (case (S3)) or region 8 (case (S4)). Following the tree of this region we reach a leaf whose box contains the triangle. A leaf of kind (0) is impossible. Kinds (1) and (3) contradict $F\le0$, and kind (2) contradicts Lemma~\ref{lem:variation}. All leaves were checked, and the check was carried out inside the formal proof described in Section~\ref{sec:lean}.
 \end{proof}
 
-This completes the proof of Theorem~\ref{thm:cyclic}, and with it the proof of Theorem~\ref{thm:main}.
+This completes the proof of Theorem~\ref{thm:cyclic}, and with it the proof of Theorem~\ref{thm:main}(a) and~(b).
 
 \section{The planar case}\label{sec:planar}
 
@@ -608,7 +655,7 @@ $\displaystyle\theta(x,y)=\frac\pi4-\frac\pi4\int_0^1\chi(\floor{\varphi+t})\,\c
 As in Lemma~\ref{lem:rounding}, the integral is the linear interpolation of $\chi$ at $\varphi-\psi$. This is $1-2\,\mathrm{dist}(\varphi-\psi,2\Z)$, while $\theta(x,y)=\frac\pi2\,\mathrm{dist}(\varphi-\psi,2\Z)$.
 \end{proof}
 
-\begin{proof}[Proof of Theorem~\ref{thm:planar}]
+\begin{proof}[Proof of Theorem~\ref{thm:main}\textup{(c)}]
 Integrating Lemma~\ref{lem:planar} gives
 \[
 \iint\theta\dd\mu\dd\mu=\frac\pi4-\frac\pi4\int_0^1\Bigl(\int\chi(\floor{\varphi_x+t})\dd\mu(x)\Bigr)^2\dd t\le\frac\pi4 .
@@ -623,7 +670,7 @@ As in Section~\ref{sec:reduction}, it follows that $\sum_{i,j}\theta(x_i,x_j)\le
 We prove Theorem~\ref{thm:classification}. Let $\mu$ be a probability measure on $\sph$ with equality in~\eqref{eq:main}, and let $\Sigma$ be its support.
 
 \subsection*{Step 1: triples in the support}
-By~\eqref{eq:integrated}, $\iiint F\dd\mu^3\le0$. Since $F\ge0$ is continuous, $F=0$ on $\Sigma^3$. By Theorem~\ref{thm:cyclic} every triple in $\Sigma$ is an equality triple. Moreover, $\Sigma$ is not contained in a plane through the origin, since otherwise Theorem~\ref{thm:planar} would give the bound $\frac\pi4<\frac\pi3$.
+By~\eqref{eq:integrated}, $\iiint F\dd\mu^3\le0$. Since $F\ge0$ is continuous, $F=0$ on $\Sigma^3$. By Theorem~\ref{thm:cyclic} every triple in $\Sigma$ is an equality triple. Moreover, $\Sigma$ is not contained in a plane through the origin, since otherwise Theorem~\ref{thm:main}(c) would give the bound $\frac\pi4<\frac\pi3$.
 
 \subsection*{Step 2: the axis}
 We claim that there is a unit vector $e$ with $\Sigma\subset\{\pm e\}\cup e^\perp$. We argue with lines and call a line through a point of $\Sigma$ a \emph{line of} $\Sigma$. As $\Sigma$ is not planar, it contains three vectors which do not lie in a plane. They form an equality triple, so one of them, say $e$, is orthogonal to the other two, $p$ and $q$. Here $\R p\ne\R q$.
@@ -663,79 +710,284 @@ So $\nu'$ and its translate by $1$ agree on all half-open arcs of length at most
 
 This proves that an optimal measure has the form~\eqref{eq:mixture}, with $\nu=\frac32\nu'$. Conversely, a measure of this form satisfies $\mu(\{\pm e\})=\frac13$, $\mu(e^\perp)=\frac23$ and $m=0$, and~\eqref{eq:energy} gives equality. The proof of Theorem~\ref{thm:classification} is complete.\qed
 
-\section{Formal verification}\label{sec:lean}
+\section{Large numbers of lines}\label{sec:large}
 
-Theorems~\ref{thm:main}, \ref{thm:classification} and~\ref{thm:planar} have been formalized and proved in Lean~4~\cite{Lean4} with the library Mathlib~\cite{Mathlib}. The development is available at
-\begin{center}
-% [REPOSITORY PLACEHOLDER] Replace by a tagged release or an archived snapshot with a DOI.
-\url{https://github.com/HABAI182/fejes-toth-r3}
-\end{center}
-It uses the toolchain \file{leanprover/lean4:v4.36.0} and Mathlib \file{v4.36.0}. It consists of $106$ modules: the root file \file{FejesToth.lean} and $105$ files in the directory \file{FejesToth}.
+We turn to Theorem~\ref{thm:large}. For part~(c), distribute $M$ lines over the three axes with multiplicities $n_1,n_2,n_3$ which differ by at most one. The number of orthogonal pairs is $n_1n_2+n_1n_3+n_2n_3=\floor{M^2/3}$, so the sum over $i<j$ is $\frac\pi2\floor{M^2/3}$. Part~(b) has a short complete proof.
 
-\subsection{Statements}
-The definitions that are needed to read the main statements are in the file \file{FejesToth/Statement.lean}. It defines \lean{lineAngle} as $\arccos\abs{\ip xy}$ and the propositions \lean{TargetIntegralBound}, \lean{TargetDiscrete}, \lean{TargetDiscretePairs}, \lean{TargetProp} and \lean{TargetIntegralDim2}. The SHA256 hash of this file is
-\begin{center}
-\small\file{801d472f0503c4864df8b64994564d61e3b09527c50f8bf65e102b6584e2f3e9}
-\end{center}
-The main theorems are in the file \file{FejesToth/Solution.lean}; see Table~\ref{tab:theorems}. The two discrete statements are formalized for $M$ divisible by $3$. The bound for all $M$ is the lemma \lean{discrete_of_integral}, applied to \lean{target_integral_bound}. The classification uses the predicate \lean{IsFrameMixture}. It states that there are a unit vector $e$ with $\mu(\{\pm e\})=\frac13$, $\mu(e^\perp)=\frac23$ and a quarter turn $J$ about $e$ with $\mu(e^\perp\cap J^{-1}A)=\mu(e^\perp\cap A)$ for all antipodally symmetric Borel sets $A$. The lemma \lean{IsFrameMixture.decomposition} restates this in the form~\eqref{eq:mixture}.
+\subsection{Three orthogonal circles}
+
+\begin{lemma}\label{lem:sine-product}
+For $p,q\in[0,1]$ we have $\frac\pi2pq\le\arcsin\bigl(\sin\frac{\pi p}2\sin\frac{\pi q}2\bigr)$.
+\end{lemma}
+
+\begin{proof}
+Fix $q$, put $s=\sin\frac{\pi q}2$, and let $f(p)$ be the right side. With $u=\sin^2\frac{\pi p}2$ the square of $f'(p)$ is a constant multiple of $(1-u)/(1-s^2u)$, which is nonincreasing in $u$. So $f$ is concave, and $f(0)=0$, $f(1)=\frac{\pi q}2$ give the claim.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:large}\textup{(b)}]
+Let $\R e_1,\R e_2,\R e_3$ be the axes of an orthonormal frame such that every given line lies in one of the three coordinate planes. The lines in a coordinate plane $e_j^\perp$ form a circle of length $2$ in units of $\frac\pi2$, and the two axes in this plane are at distance $1$. Choose a random pair of perpendicular lines in this plane, uniformly distributed. It divides the circle into two half-open arcs of length $1$, each of which contains one of the two axes. Make the choices for the three planes independent. A line in $e_j^\perp$ is put into cell $i$ if it lies in the arc of $\R e_i$; if it is an axis, it is put into its own cell in any case. This gives a random partition of the lines into three cells.
+
+We claim that two lines $\R x,\R y$ lie in different cells with probability at least $\frac2\pi\theta(x,y)$. If they lie in the same plane, the probability is exactly $\frac2\pi\theta(x,y)$. Otherwise they lie in two planes with a common axis $\R e_i$, and they can only share the cell $i$. Let $\frac\pi2(1-p)$ and $\frac\pi2(1-q)$ be their angles with $\R e_i$. They are in cell $i$ with probabilities $p$ and $q$, independently. Moreover $\abs{\ip xy}=\sin\frac{\pi p}2\sin\frac{\pi q}2$, so Lemma~\ref{lem:sine-product} gives $\theta(x,y)\le\frac\pi2(1-pq)$, as claimed.
+
+If the cells contain $n_1,n_2,n_3$ of the $M$ lines, then the number of pairs $i<j$ in different cells is the integer $n_1n_2+n_1n_3+n_2n_3\le M^2/3$, so it is at most $\floor{M^2/3}$. Taking expectations gives~\eqref{eq:floor}. For the last statement, complete $e$ to an orthonormal frame. Then $\pm e$ and all vectors orthogonal to $e$ lie in the coordinate planes.
+\end{proof}
+
+\subsection{Structure of the proof for large numbers of lines}
+Theorem~\ref{thm:large}(a) is proved in the formal development, in the $38$ modules described in Section~\ref{sec:lean}. The complete argument is long, and we only describe its steps here.
+
+\emph{Step 1: compactness.} Suppose that~\eqref{eq:floor} fails for arbitrarily large $M$. The empirical measures of violating families have a weak limit $\mu$ along an ultrafilter. By Theorem~\ref{thm:main} the measure $\mu$ is optimal, so it has the form~\eqref{eq:mixture} by Theorem~\ref{thm:classification}.
+
+\emph{Step 2: every point is near the maximum set.} Let $x_1,\dots,x_M$ violate~\eqref{eq:floor}. Applying~\eqref{eq:discrete} to the $M-1$ vectors other than $x_a$, we obtain
+\begin{equation}\label{eq:potential}
+\sum_{b=1}^M\theta(x_a,x_b)>\frac\pi3(M-1)\qquad\text{for every }a.
+\end{equation}
+So at \emph{every} point of the families, and not only at most of them, the potential $U_\mu(x)=\int\theta(x,y)\dd\mu(y)$ of the limit is at least $\frac\pi3-o(1)$. For an optimal measure $U_\mu\le\frac\pi3$ on $\sph$, and there are two cases. If $\mu$ is a \emph{cross}, that is, if $\bar\mu$ is the uniform measure on the three lines of an orthonormal frame, then $U_\mu=\frac\pi3$ exactly on the three coordinate great circles. Otherwise $U_\mu(x)=\frac\pi3$ holds only if $x=\pm e$ or $x\perp e$. Hence all points of the families lie uniformly close to the corresponding set.
+
+\emph{Step 3: the limit is not a cross.} In this case no line in $e^\perp$ has mass $\frac13$ or more, and $\int\abs{\ip vy}\dd\mu(y)$ exceeds $\frac13$ by a fixed amount for all unit vectors $v\in e^\perp$. The equator is divided into finitely many small cells. The gain which may arise when points are raised from the equator or moved away from the axis is a sum of differences of heights. Such sums are compared inside the clusters and between them with the one-dimensional energy inequality
+\[
+\sum_{p,q}w_pw_q\abs{s_p-s_q}\le0\qquad\text{if }\sum_pw_p=0 .
+\]
+Because of the strict inequalities above, the terms inside the clusters dominate, and~\eqref{eq:floor} follows for all large $M$.
+
+\emph{Step 4: the limit is a cross.} For each family choose an orthonormal frame which minimizes the sum of the absolute values of all coordinates of its points. It is close to the frame of the cross, and the first order condition says that zero is almost a median of the coordinates in each pair of clusters. The random partition used in the proof of part~(b) extends to all lines. The expected number of ordered pairs in a common cell, the diagonal included, is at least $M^2-2\floor{M^2/3}$. It remains to compare, pair by pair, the angle with the probability that two lines are separated. The errors of this comparison are bounded by means of the median condition, by a gain from pairs which are separated at small heights, and by the excess of the expected number of pairs in a common cell over its minimum. This last case is a finite statement with explicit constants. It holds for all $M\ge3\cdot10^{16}$ and all families close enough to a cross.
+
+Steps 3 and~4 contradict the choice of the families, which proves Theorem~\ref{thm:large}(a). Because of Step~1 the number $M_0$ is not effective.
+
+\section{Higher dimensions}\label{sec:nogo}
+
+This section describes the proof of Theorem~\ref{thm:nogo}. For $d=3$ the kernel of Section~\ref{sec:kernel} is a Borel certificate at the constant $C_3=\frac\pi3$, by Lemma~\ref{lem:well-defined}, Proposition~\ref{prop:psd} and Theorem~\ref{thm:cyclic}. Now let $d\ge4$. We outline why there is no certificate; the complete argument is contained in the formal development. Let
+\[
+\psi(a)=\tfrac\pi2\sin^2a-a,\qquad 0\le a\le\tfrac\pi2 .
+\]
+
+\subsection{Averaging and forced values}\label{sec:forced}
+Suppose that $K$ is a Borel certificate at the constant $C_d$. It satisfies $\abs K\le9C_d$; see Section~\ref{sec:reduction}. We average $K$ over sign changes of the three vectors and over the Haar measure of the orthogonal group $O(d)$. The result is a certificate which depends only on the lines and is invariant under $O(d)$; we denote it by $K$ again.
+
+Let $e_1,\dots,e_d$ be an orthonormal frame. The uniform measure on it has energy $C_d$, so equality holds in the integrated inequality. Therefore $\sum_{i,j}K_x(e_i,e_j)=0$ for each $x$ in the frame, and as $K_x$ is positive semidefinite,
+\[
+\sum_{i=1}^dK_x(e_i,z)=0\qquad\text{for all }z\in\mathbb{S}^{d-1}\text{ and }x\in\{e_1,\dots,e_d\}.
+\]
+Fix a unit vector $n'\perp x$. Then the sum of $K_x(n,n')$ over an orthonormal frame of $x^\perp$ does not depend on the frame. Here $\dim x^\perp=d-1\ge3$, and this is the point where $d\ge4$ is used. Functions with this property are the subject of Gleason's theorem, but by the averaging it is not needed. Indeed, $K_x(n,n')$ depends only on $s=\ip n{n'}^2$, and we obtain a bounded solution of
+\[
+H(s)+H(t)+H(r)=W\qquad(s,t,r\ge0,\ s+t+r=1).
+\]
+This is a form of Cauchy's equation, and $H$ is affine. It follows that
+\begin{equation}\label{eq:J2}
+K_x(n,n')=C_d-\tfrac\pi2\bigl(1-\ip n{n'}^2\bigr)\qquad\text{for }n,n'\perp x .
+\end{equation}
+In the same way the values of $K$ are determined for all coplanar triples and for all triples in which one of $y,z$ is orthogonal to $x$. They are affine functions of $d$ with explicit coefficients in terms of $\psi$. For example, $K_x(x,y)=C_d-a+\frac{d-2}4\psi(a)$ if $\theta(x,y)=a$.
+
+For the remaining values fix $x$ and a two-sphere $\mathbb{S}^2\subset x^\perp$, and for $a\in[0,\frac\pi2]$ and $u\in\mathbb{S}^2$ let $y_a(u)=\cos a\,x+\sin a\,u$. The centered kernel
+\[
+\Gamma_{ab}(\ip uv)=K_x(y_a(u),y_b(v))-K_x(x,y_a(u))-K_x(x,y_b(v))+K_x(x,x)
+\]
+is well defined by invariance. For two fixed radii $a_0,a_1$ the matrices $\Gamma=(\Gamma_{a_ia_j})_{i,j}$ form a positive semidefinite kernel on $\mathbb{S}^2$ with values in the symmetric $2\times2$ matrices. The relation
+\[
+K_x(\cos\beta\,x+\sin\beta\,u,z)+K_x(-\sin\beta\,x+\cos\beta\,u,z)=K_x(x,z)+K_x(u,z)\qquad(u\perp x)
+\]
+expresses the values at distance $\frac\pi2-a$ from $x$ by those at distance $a$ and by known values. The matrices $\Gamma(1)$ and $\Gamma(-1)$ belong to coplanar triples and are known.
+
+\subsection{The certificate}\label{sec:dual}
+Let $a_0=\frac\pi{36}=5^\circ$ and $a_1=\frac{13\pi}{450}=5.2^\circ$. We apply~\eqref{eq:certificate} to the ten triples of lines with the angles and weights in Table~\ref{tab:triples} and add the results with these weights. All dihedral angles of these triples have cosines in $(-1,1)$. By the relations above, the left side becomes the sum of a known quantity and of
+\[
+\sum_{i=1}^{20}\operatorname{tr}\bigl(W_i\,\Gamma(c_i)\bigr),
+\]
+with explicit $c_i\in(-1,1)$ and symmetric matrices $W_i$ whose entries are integers or half-integers.
 
 \begin{table}[ht]
-\caption{Main results and the corresponding formal statements.}\label{tab:theorems}
+\caption{The ten triples of the certificate: angles in degrees and weights.}\label{tab:triples}
+\small
+\begin{tabular}{cr@{\qquad}cr}
+\toprule
+angles & weight & angles & weight\\
+\midrule
+$(5,\,85,\,85)$ & $2762$ & $(5.2,\,85,\,90)$ & $60654$\\
+$(5,\,85,\,84.8)$ & $4154$ & $(5.2,\,84.8,\,84.8)$ & $4805$\\
+$(5,\,84.8,\,84.8)$ & $3057$ & $(85,\,85,\,84.8)$ & $10369$\\
+$(5.2,\,85,\,85)$ & $5832$ & $(85,\,84.8,\,84.8)$ & $3309$\\
+$(5.2,\,85,\,84.8)$ & $2050$ & $(84.8,\,84.8,\,84.8)$ & $3006$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+An inequality in the opposite direction comes from the positivity of $\Gamma$. Let
+\[
+Y_0=\begin{pmatrix}12622&3597\\3597&12596\end{pmatrix},\qquad
+Y_\pi=\begin{pmatrix}223&267\\267&140\end{pmatrix}.
+\]
+The matrix $Y_\pi$ is not positive semidefinite, but $Y_0+Y_\pi$ and $Y_0-Y_\pi$ are. Let $P_m$ be the Legendre polynomials.
+
+\begin{lemma}\label{lem:modes}
+For every $m\ge0$ the matrix $Y_0+(-1)^mY_\pi-\sum_{i=1}^{20}P_m(c_i)W_i$ is positive semidefinite.
+\end{lemma}
+
+In the formal proof this is checked for $m<2000$ with integer arithmetic: the values $P_m(c_i)$ are computed in fixed-point arithmetic by Bonnet's recurrence, with a proved bound for the accumulated error. For $m\ge2000$ it follows from the estimate
+\[
+\abs{P_m(c)}\le\sqrt{\frac\pi{2m}}\,\frac1{\sqrt{1-c^2}} ,
+\]
+which is a consequence of Laplace's integral. A separate numerical computation shows that this estimate suffices already for $m\ge1598$.
+
+\begin{lemma}\label{lem:dual}
+$\displaystyle\sum_{i=1}^{20}\operatorname{tr}\bigl(W_i\,\Gamma(c_i)\bigr)\le\operatorname{tr}\bigl(Y_0\,\Gamma(1)\bigr)+\operatorname{tr}\bigl(Y_\pi\,\Gamma(-1)\bigr).$
+\end{lemma}
+
+The proof uses the expansion of bounded Borel zonal kernels on $\mathbb{S}^2$. By the Funk--Hecke identity, $\Gamma(t)=\sum_{m\ge0}S_mP_m(t)$ for $-1<t<1$ with positive semidefinite matrices $S_m$ and an absolutely convergent series. Continuity is not assumed, so jumps are possible at $t=\pm1$, but only there. The jumps $J_0$ at $1$ and $J_\pi$ at $-1$ are such that $J_0\pm J_\pi$ are positive semidefinite. The sum over $m$ is estimated by Lemma~\ref{lem:modes}, and the jumps by the positivity of $Y_0\pm Y_\pi$.
+
+Combining Lemma~\ref{lem:dual} with the weighted sum of the ten inequalities, all unknown values cancel. What remains is
+\begin{equation}\label{eq:contradiction}
+0\le T_0+\frac{d-2}2\,T_1
+\end{equation}
+with two explicit real numbers $T_0,T_1$, which do not depend on $d$. An interval evaluation shows that both are negative; numerically $T_0\approx-65.84$ and $T_1\approx-67.03$. If the weights are divided by $10^5$, the right side of~\eqref{eq:contradiction} is about $-0.00133$ for $d=4$ and decreases with slope about $-0.000335$ in $d$. So it is negative for every $d\ge4$, a contradiction. This proves part~(a) of Theorem~\ref{thm:nogo}.
+
+\subsection{The gap and arbitrary kernels}
+For part~(b), suppose that for some $d\ge4$ there are Borel certificates at the constants $C_d+\frac1{m+1}$ for all $m\ge0$. Average them as above. They are uniformly bounded, by $9(C_d+1)$, so they have a pointwise limit along a free ultrafilter. The limit is an invariant certificate at the constant $C_d$. It need not be measurable, but measurability is used only in the proof of Lemma~\ref{lem:dual}. This lemma holds for each of the averaged kernels, with $\Gamma$ defined by the same formula. It involves finitely many values, so it passes to the limit. The rest of the argument applies to the limit and gives the contradiction~\eqref{eq:contradiction}. The number $\varepsilon_d$ obtained in this way is not explicit.
+
+For part~(c), let $K$ be any certificate at a constant $C$, and let $\varepsilon>0$. The function $\theta$ is uniformly continuous. If each vector is replaced by a nearby element of a countable dense set, chosen in a Borel way, then $K$ becomes a Borel certificate at the constant $C+\varepsilon$. With $C=C_d$ and $\varepsilon=\varepsilon_d$ this contradicts part~(b). The same argument shows that there is no certificate, measurable or not, at any constant smaller than $C_d+\varepsilon_d$.
+
+\section{Formal verification}\label{sec:lean}
+
+Theorems~\ref{thm:main}, \ref{thm:classification}, \ref{thm:large} and~\ref{thm:nogo} have been formalized and proved in Lean~4 (\url{https://lean-lang.org}) with the library Mathlib (\url{https://github.com/leanprover-community/mathlib4}). The development is available at
+\begin{center}
+\url{https://github.com/HABAI182/fejes-toth-r3}
+\end{center}
+It uses the toolchain \file{leanprover/lean4:v4.36.0} and Mathlib \file{v4.36.0}. It consists of the $173$ modules listed in Table~\ref{tab:parts}.
+
+\begin{table}[ht]
+\caption{The parts of the development. The last column counts the modules checked by \texttt{leanchecker}; the three remaining modules only contain imports.}\label{tab:parts}
+\small
+\begin{tabular}{llrrr}
+\toprule
+part & root module & modules & constants & replayed\\
+\midrule
+$\R^3$, $\R^2$ and optimal measures & \lean{FejesToth} & $106$ & $3957$ & $105$\\
+sharpness and converse statements & \lean{FejesToth.AuditExtras} & $1$ & $26$ & $1$\\
+Theorem~\ref{thm:nogo} & \lean{FejesToth.NoGoDim4} & $28$ & $873$ & $27$\\
+Theorem~\ref{thm:large} & \lean{FejesToth.DiscreteAsymptotic} & $38$ & $778$ & $37$\\
+\midrule
+total & & $173$ & $5634$ & $170$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Statements}
+The definitions that are needed to read the statements for $\R^3$ and $\R^2$ are in the file \file{FejesToth/Statement.lean}. It defines \lean{lineAngle} as $\arccos\abs{\ip xy}$ and states the bounds as the propositions \lean{TargetIntegralBound}, \lean{TargetDiscrete}, \lean{TargetDiscretePairs} and \lean{TargetIntegralDim2}; the conjunction of the first three is \lean{TargetProp}. The SHA256 hash of this file is
+\begin{center}
+\footnotesize\file{801d472f0503c4864df8b64994564d61e3b09527c50f8bf65e102b6584e2f3e9}
+\end{center}
+Table~\ref{tab:theorems} lists the main theorems. The propositions \lean{TargetDiscrete} and \lean{TargetDiscretePairs} are formulated for $M$ divisible by $3$. The bound for all $M$ is the lemma \lean{discrete_of_integral}, applied to \lean{target_integral_bound}; the additive error for all $M$ is stated in \lean{discrete_defect} for ordered pairs, where it is $\frac\pi3$.
+
+\begin{table}[ht]
+\caption{Main results and the corresponding formal statements. The names for Theorem~\ref{thm:large} are in the namespace \texttt{FejesToth.Discrete}, except for the last one, and those for Theorem~\ref{thm:nogo} and Lemmas~\ref{lem:modes} and~\ref{lem:dual} in \texttt{FejesToth.NoGo}. All other names are in \texttt{FejesToth}.}\label{tab:theorems}
 \small
 \begin{tabular}{ll}
 \toprule
-result & name in the namespace \file{FejesToth}\\
+result & formal statement\\
 \midrule
-Theorem~\ref{thm:main}, integral bound & \lean{target_integral_bound}\\
-Theorem~\ref{thm:main}, integral and discrete bounds, $3\mid M$ & \lean{target_proof}\\
-Theorem~\ref{thm:main}, attainment for $3\mid M$ & \lean{exists_equality}\\
+Theorem~\ref{thm:main}(a) & \lean{target_integral_bound}\\
+Theorem~\ref{thm:main}(a), (b) for $3\mid M$ & \lean{target_proof}\\
+Theorem~\ref{thm:main}(b), attainment & \lean{exists_equality}\\
+Theorem~\ref{thm:main}(c) & \lean{targetIntegralDim2}, \lean{dim2_sharp}\\
 Theorem~\ref{thm:classification} & \lean{optimal_measure_classification}\\
-Theorem~\ref{thm:planar} & \lean{targetIntegralDim2}, \lean{equality_dim2}\\
+equation \eqref{eq:mixture}, both directions & \lean{IsFrameMixture.decomposition}, \lean{isFrameMixture_of_decomposes}\\
+\midrule
+Theorem~\ref{thm:large}(a) & \lean{target_discrete_large_M}, \lean{target_discrete_pairs_large_M}\\
+Theorem~\ref{thm:large}(b), three circles & \lean{three_circles}, \lean{three_circles_frame}, \lean{three_circles_pairs}\\
+Theorem~\ref{thm:large}(b), axis and equator & \lean{axis_equator}\\
+Theorem~\ref{thm:large}(c) & \lean{floor_attained}\\
+\midrule
+Theorem~\ref{thm:nogo}(a) & \lean{no_three_point_kernel}, \lean{three_point_kernel_iff}\\
+Theorem~\ref{thm:nogo}(b) & \lean{no_three_point_kernel_gap}\\
+Theorem~\ref{thm:nogo}(c) & \lean{no_three_point_kernel_any}\\
+\midrule
 Proposition~\ref{prop:psd} & \lean{kernel_psd}\\
 the $27$ Fourier blocks & \lean{all_blocks_posSemidef}\\
 identities \eqref{eq:I1}--\eqref{eq:I5} & \lean{identity_I1}, \dots, \lean{identity_I5}\\
 Theorem~\ref{thm:cyclic} & \lean{cyclic_inequality}, \lean{strict_cyclic_inequality}\\
 Lemma~\ref{lem:frame} & \lean{frame_pos}\\
 Lemma~\ref{lem:cluster} & \lean{cluster_pos_bound}, \lean{cluster_neg_bound}\\
+Lemma~\ref{lem:modes} & \lean{cert_modes}\\
+Lemma~\ref{lem:dual} & \lean{dual_nonneg}\\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Some statements of this paper are not part of the formal development: the rank relation~\eqref{eq:V-relation} and Table~\ref{tab:blocks}, which are replaced by the certificates of Remark~\ref{rem:sos}, as well as Corollary~\ref{cor:discrete-equality} and Remark~\ref{rem:not-divisible}.
+The classification uses the predicate \lean{IsFrameMixture}. It states that there are a unit vector $e$ with $\mu(\{\pm e\})=\frac13$, $\mu(e^\perp)=\frac23$ and a quarter turn $J$ about $e$ with $\mu(e^\perp\cap J^{-1}A)=\mu(e^\perp\cap A)$ for all antipodally symmetric Borel sets $A$. The two theorems \lean{IsFrameMixture.decomposition} and \lean{isFrameMixture_of_decomposes} show that this is equivalent to~\eqref{eq:mixture} as an identity on symmetric Borel sets, and \lean{optimal_iff_decomposes} states Theorem~\ref{thm:classification} directly in this form.
+
+In \lean{target_discrete_large_M} the sum is over ordered pairs and the bound is $\pi\floor{M^2/3}$; in \lean{target_discrete_pairs_large_M} it is the bound of~\eqref{eq:floor}. The number $M_0$ appears only as an existential quantifier. The predicate \lean{IsThreePointKernel} is Definition~\ref{def:certificate} for Borel certificates at the constant $C_d$. The theorem \lean{three_point_kernel_iff} also shows that this predicate can be satisfied, since it proves the existence for $d=3$.
+
+Some statements of this paper are not part of the formal development: the rank relation~\eqref{eq:V-relation} and Table~\ref{tab:blocks}, which are replaced by the certificates of Remark~\ref{rem:sos}, as well as Corollary~\ref{cor:discrete-equality}, Remark~\ref{rem:six-lines}, the numerical values of $T_0$ and $T_1$ and the number $1598$ in Section~\ref{sec:dual}, and the last sentence of Section~\ref{sec:nogo}. The formal proof of Theorem~\ref{thm:nogo} uses that $T_0$ and $T_1$ are negative.
 
 \subsection{File map}
-Table~\ref{tab:files} lists the modules by subject.
+Tables~\ref{tab:files}, \ref{tab:files-nogo} and~\ref{tab:files-discrete} list the modules by subject.
 
 \begin{table}[ht]
-\caption{The modules in the directory \texttt{FejesToth}.}\label{tab:files}
+\caption{The modules in the directory \texttt{FejesToth}, without the two subdirectories of Tables~\ref{tab:files-nogo} and~\ref{tab:files-discrete}.}\label{tab:files}
 \small
 \begin{tabular}{p{0.33\textwidth}p{0.6\textwidth}}
 \toprule
 subject & modules\\
 \midrule
-statements and conclusions & \lean{Statement}, \lean{Solution}\\
+statements and conclusions & \lean{Statement}, \lean{Solution}, \lean{AuditExtras}\\
 reduction, Section~\ref{sec:reduction} & \lean{PSDKernel}, \lean{Reduction}, \lean{Master}\\
 kernel, Section~\ref{sec:kernel} & \lean{Kernel}, \lean{KernelContinuity}\\
-positivity, Section~\ref{sec:psd} & \lean{Rounding}, \lean{Certificate}, \lean{CertificateCheck}, \lean{PSD}, \lean{FourierBlocks}\\
+positivity, Section~\ref{sec:psd} & \modulelist \lean{Rounding}, \lean{Certificate}, \lean{CertificateCheck}, \lean{PSD}, \lean{FourierBlocks}\\
 identities, Section~\ref{sec:identities} & \lean{Identities}, \lean{EqualityTriples}\\
 triangles and variations & \lean{SphericalTrig}, \lean{TrigMonotone}, \lean{TriangleFlow}\\
 local analysis & \lean{FrameProof}, \lean{ClusterProof}, \lean{Coverage}\\
-interval arithmetic, sine table & \lean{DyadicInterval}, \lean{CertSinTable}, \lean{SinTable.Check}, \lean{SinTable.Part1}, \dots, \lean{SinTable.Part4}\\
+interval arithmetic, sine table & \modulelist \lean{DyadicInterval}, \lean{CertSinTable}, \lean{SinTable.Check}, \lean{SinTable.Part1}, \dots, \lean{SinTable.Part4}\\
 certificate checker & \lean{CertChecker}\\
-soundness of the checker & \lean{CertArithSound}, \lean{CertTablesSound}, \lean{CertLoops}, \lean{CertTotal}, \lean{CertFlow}, \lean{CertCand}, \lean{CertLeaf}, \lean{CertGeom}, \lean{CertEnc}, \lean{CertDeriv}, \lean{CertLeafSound}, \lean{CertRun}\\
+soundness of the checker & \modulelist \lean{CertArithSound}, \lean{CertTablesSound}, \lean{CertLoops}, \lean{CertTotal}, \lean{CertFlow}, \lean{CertCand}, \lean{CertLeaf}, \lean{CertGeom}, \lean{CertEnc}, \lean{CertDeriv}, \lean{CertLeafSound}, \lean{CertRun}\\
 certificate data & \lean{Certs.Shard01}, \dots, \lean{Certs.Shard60}, \lean{Certs.Cover}\\
 cyclic inequality & \lean{CyclicProof}\\
 planar case, Section~\ref{sec:planar} & \lean{Dim2}\\
 classification, Section~\ref{sec:classification} & \lean{EqualitySupport}, \lean{EqualityMeasures}\\
+roots of the other two parts & \lean{NoGoDim4}, \lean{DiscreteAsymptotic}\\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\subsection{The certificate in the formal proof}
-The checker of Section~\ref{sec:certificate} is a function on natural numbers and integers, defined in the module \lean{CertChecker}. Its correctness is proved in the soundness modules: if it accepts a tree for a region, then the region contains no counterexample to Proposition~\ref{prop:minimum}. The data are divided into $684$ subtrees with $39249$ leaves in total, stored in $60$ modules, and the module \lean{Certs.Cover} combines them into the nine regions of Table~\ref{tab:regions}. Each subtree is encoded as one natural number, and its acceptance is proved by \texttt{decide +kernel}. So the computation is carried out by the kernel of Lean, using its built-in arithmetic on natural numbers. No compiled code is trusted; in particular \lean{native_decide} is not used.
+\begin{table}[ht]
+\caption{The modules in the directory \texttt{FejesToth/NoGoDim4}, for Section~\ref{sec:nogo}.}\label{tab:files-nogo}
+\small
+\begin{tabular}{p{0.33\textwidth}p{0.6\textwidth}}
+\toprule
+subject & modules\\
+\midrule
+boundedness and averaging & \lean{Averaging}, \lean{SphereMeasure}\\
+forced values & \lean{Cauchy}, \lean{Identities}, \lean{Values}, \lean{Radial}\\
+Legendre polynomials & \lean{Legendre}, \lean{LegendreBounds}\\
+expansion of zonal kernels & \modulelist \lean{Gram}, \lean{FunkHecke}, \lean{PSDTest}, \lean{NullSets}, \lean{Expansion}\\
+dual inequality, Lemma~\ref{lem:dual} & \lean{Dual}\\
+integer certificate, Lemma~\ref{lem:modes} & \modulelist \lean{CertEval}, \lean{CertData}, \lean{CertModes}, \lean{CertStates}, \lean{Shards.S0}, \lean{Shards.S1}, \lean{Shards.S2}, \lean{Shards.S3}, \lean{Cert}\\
+conclusions & \lean{Assembly}, \lean{Gap}, \lean{Dim3}, \lean{Main}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[ht]
+\caption{The modules in the directory \texttt{FejesToth/DiscreteAsymptotic}, for Section~\ref{sec:large}.}\label{tab:files-discrete}
+\small
+\begin{tabular}{p{0.33\textwidth}p{0.6\textwidth}}
+\toprule
+subject & modules\\
+\midrule
+random partition, Theorem~\ref{thm:large}(b) & \modulelist \lean{Trig}, \lean{Cuts}, \lean{Cells}, \lean{ThreeCircles}, \lean{AxisEquator}\\
+compactness, Step 1 & \lean{Defs}, \lean{Compactness}, \lean{Stability}, \lean{EmpCount}\\
+maximum set, Step 2 & \lean{Landscape}, \lean{Dichotomy}, \lean{NearSet}\\
+limit not a cross, Step 3 & \modulelist \lean{Angles}, \lean{Energy}, \lean{NonCrossPairs}, \lean{NonCrossFinite}, \lean{NonCrossLimit}, \lean{CaseNonCross}\\
+optimal frames, Step 4 & \lean{FrameMin}, \lean{FrameNear}\\
+pair estimates, Step 4 & \modulelist \lean{PairBounds}, \lean{PairLip}, \lean{PairCore}, \lean{PairCross}, \lean{PairAux}, \lean{PairWild}, \lean{PairWildCross}, \lean{ConfPairs}\\
+counting, Step 4 & \modulelist \lean{Levels}, \lean{Excess}, \lean{Count}, \lean{CountDom}, \lean{CountWild}, \lean{CountWildSum}, \lean{CrossFinite}, \lean{CaseNearFrame}\\
+conclusion & \lean{Main}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{The certificates in the formal proof}
+The checker of Section~\ref{sec:certificate} is a function on natural numbers and integers, defined in the module \lean{CertChecker}. Its correctness is proved in the soundness modules: if it accepts a tree for a region, then the region contains no counterexample to Proposition~\ref{prop:minimum}. The data are divided into $684$ subtrees with $39249$ leaves in total, stored in $60$ modules, and the module \lean{Certs.Cover} combines them into the nine regions of Table~\ref{tab:regions}. Each subtree is encoded as one natural number, and its acceptance is proved by \texttt{decide +kernel}. So the computation is carried out by the kernel of Lean, using its built-in arithmetic on natural numbers. The integer computations for Lemma~\ref{lem:modes} and for the signs of $T_0$ and $T_1$ are treated in the same way. No compiled code is trusted; in particular \lean{native_decide} is not used.
 
 \subsection{Axioms and independent replay}
-The development contains no \lean{sorry} and declares no axioms. The command \texttt{\#print axioms} reports for each of the four theorems \lean{target_proof}, \lean{target_integral_bound}, \lean{optimal_measure_classification} and \lean{targetIntegralDim2} exactly the three standard axioms \lean{propext}, \lean{Classical.choice} and \lean{Quot.sound}. A traversal of all $3957$ constants of the library, and of everything on which they depend, finds the same three axioms. In addition, the compiled declarations of each of the $105$ modules were checked again by the separate program \lean{leanchecker}, one module per process; all $105$ were accepted. The root module only contains imports.
+The development contains no \lean{sorry} and declares no axioms. The command \texttt{\#print axioms} reports for each of the theorems listed in Table~\ref{tab:theorems} under Theorems~\ref{thm:main}--\ref{thm:nogo} exactly the three standard axioms \lean{propext}, \lean{Classical.choice} and \lean{Quot.sound}. A traversal of all $5634$ constants of the library, and of everything on which they depend, finds the same three axioms. In addition, the compiled declarations of each of the $170$ modules with declarations were checked again by the separate program \lean{leanchecker}, one module per process; all $170$ were accepted.
 
 \subsection{Reproduction}
 The following commands fetch the compiled Mathlib files and build the development.
@@ -744,86 +996,78 @@ lake exe cache get
 lake build FejesToth.CertChecker
 for i in $(seq -w 1 60); do lake build FejesToth.Certs.Shard$i; done
 lake build FejesToth
+lake build FejesToth.AuditExtras
+lake build FejesToth.NoGoDim4
+lake build FejesToth.DiscreteAsymptotic
 \end{verbatim}
-The loop builds the $60$ certificate modules one at a time. A direct call of \texttt{lake build FejesToth} gives the same result, but it may check many of these modules at once, and each of them needs its own memory. The axioms are printed by
+The loop builds the $60$ certificate modules one at a time. A direct call of \texttt{lake build FejesToth} gives the same result, but it may check many of these modules at once, and each of them needs its own memory. The axioms and the definitions used in the main theorems are printed by the first of the following commands; the second one carries out the traversal of all constants.
 \begin{verbatim}
-lake env lean workspace/s9_axioms_check.lean
+lake env lean workspace/s13_axioms_check.lean
+lake env lean workspace/s13_library_walk.lean
 \end{verbatim}
-and a single module is replayed by, for example,
+A single module is replayed by, for example,
 \begin{verbatim}
 lake env leanchecker FejesToth.Solution
 \end{verbatim}
 The argument of \lean{leanchecker} is treated as a prefix. The call \texttt{leanchecker FejesToth} therefore replays all modules in one process and needs a large amount of memory, more than $16$ gigabytes in our experience; it should be replaced by a loop over the modules.
 
-\section{Higher dimensions}\label{sec:outlook}
-
-The analogous questions in $\R^d$ for $d\ge4$, and the exact discrete maximum in $\R^3$ when $3$ does not divide $M$, are not settled by the results of this paper. They are the subject of separate investigations.
-
-% ---------------------------------------------------------------------------
-% BIBLIOGRAPHY STATUS: the entries below have not been compared with the
-% publishers' records. Check title, year, volume and pages of each entry marked
-% [CITATION TO VERIFY] and add DOIs before submission.
-% ---------------------------------------------------------------------------
 \begin{thebibliography}{99}
 
-% [CITATION TO VERIFY] [DOI PLACEHOLDER]
 \bibitem{BachocVallentin2008}
 C.~Bachoc and F.~Vallentin,
 \emph{New upper bounds for kissing numbers from semidefinite programming},
-J. Amer. Math. Soc. \textbf{21} (2008), 909--924.
+J. Amer. Math. Soc. \textbf{21} (2008), no.~3, 909--924, \url{https://doi.org/10.1090/S0894-0347-07-00589-9}.
 
-% [CITATION TO VERIFY] [AUTHOR PLACEHOLDER] full author list; [TITLE PLACEHOLDER]
-\bibitem{BenAv2026}
-Ben-Av et al.,
+\bibitem{BenAvChenGoldbergerOkoudjou2026}
+R.~Ben-Av, X.~Chen, A.~Goldberger, and K.~Okoudjou,
+\emph{Fejes T\'oth's angle-sum conjecture for at most seven lines in $\R^3$, with an application to $p$-frame potentials},
 preprint, 2026, \url{https://arxiv.org/abs/2612.31643}.
 
-% [CITATION TO VERIFY] [DOI PLACEHOLDER]
+\bibitem{BilykDai2019}
+D.~Bilyk and F.~Dai,
+\emph{Geodesic distance Riesz energy on the sphere},
+Trans. Amer. Math. Soc. \textbf{372} (2019), 3141--3166, \url{https://doi.org/10.1090/tran/7711}.
+
 \bibitem{BFGMPV2022}
 D.~Bilyk, D.~Ferizovi\'c, A.~Glazyrin, R.~W. Matzke, J.~Park, and O.~Vlasiuk,
 \emph{Potential theory with multivariate kernels},
-Math. Z. \textbf{301} (2022), 2907--2935.
+Math. Z. \textbf{301} (2022), 2907--2935, \url{https://doi.org/10.1007/s00209-022-03000-z}.
 
-% [CITATION TO VERIFY] [DOI PLACEHOLDER]
-\bibitem{BGMPV2022}
+\bibitem{BGMPV2021}
+D.~Bilyk, A.~Glazyrin, R.~Matzke, J.~Park, and O.~Vlasiuk,
+\emph{Energy on spheres and discreteness of minimizing measures},
+J. Funct. Anal. \textbf{280} (2021), no.~11, 108995, \url{https://doi.org/10.1016/j.jfa.2021.108995}.
+
+\bibitem{BGMPVframe2022}
 D.~Bilyk, A.~Glazyrin, R.~Matzke, J.~Park, and O.~Vlasiuk,
 \emph{Optimal measures for $p$-frame energies on spheres},
-Rev. Mat. Iberoam. \textbf{38} (2022), 1129--1160.
+Rev. Mat. Iberoam. \textbf{38} (2022), no.~4, 1129--1160, \url{https://doi.org/10.4171/RMI/1329}.
 
-% [CITATION TO VERIFY] [DOI PLACEHOLDER]
 \bibitem{BilykMatzke2019}
 D.~Bilyk and R.~W. Matzke,
 \emph{On the Fejes T\'oth problem about the sum of angles between lines},
-Proc. Amer. Math. Soc. \textbf{147} (2019), 51--59.
+Proc. Amer. Math. Soc. \textbf{147} (2019), no.~1, 51--59, \url{https://doi.org/10.1090/proc/14263}.
 
-% [CITATION TO VERIFY] [DOI PLACEHOLDER]
 \bibitem{FejesToth1959}
 L.~Fejes T\'oth,
 \emph{\"Uber eine Punktverteilung auf der Kugel},
-Acta Math. Acad. Sci. Hungar. \textbf{10} (1959), 13--19.
+Acta Math. Acad. Sci. Hungar. \textbf{10} (1959), 13--19, \url{https://doi.org/10.1007/BF02063286}.
 
-% [CITATION TO VERIFY] [DOI PLACEHOLDER]
 \bibitem{FodorVighZarnocz2016}
 F.~Fodor, V.~V\'{\i}gh, and T.~Zarn\'ocz,
 \emph{On the angle sum of lines},
-Arch. Math. (Basel) \textbf{106} (2016), 91--100.
+Arch. Math. (Basel) \textbf{106} (2016), no.~1, 91--100, \url{https://doi.org/10.1007/s00013-015-0847-1}.
 
-% [CITATION TO VERIFY] [DOI PLACEHOLDER]
-\bibitem{LimMcCann2022}
+\bibitem{LimMcCannFT2021}
+T.~Lim and R.~J. McCann,
+\emph{On Fejes T\'oth's conjectured maximizer for the sum of angles between lines},
+Appl. Math. Optim. \textbf{84} (2021), 3217--3227, \url{https://doi.org/10.1007/s00245-020-09745-5}.
+
+\bibitem{LimMcCannPTRF2022}
 T.~Lim and R.~J. McCann,
 \emph{Maximizing expected powers of the angle between pairs of points in projective space},
-Probab. Theory Related Fields \textbf{184} (2022), 1197--1214.
-
-% [CITATION TO VERIFY] [DOI PLACEHOLDER]
-\bibitem{Mathlib}
-The mathlib Community,
-\emph{The Lean mathematical library},
-in: Proceedings of the 9th ACM SIGPLAN International Conference on Certified Programs and Proofs (CPP 2020), ACM, 2020, 367--381.
-
-% [CITATION TO VERIFY] [DOI PLACEHOLDER]
-\bibitem{Lean4}
-L.~de Moura and S.~Ullrich,
-\emph{The Lean 4 theorem prover and programming language},
-in: Automated Deduction -- CADE 28, Lecture Notes in Comput. Sci. \textbf{12699}, Springer, 2021, 625--635.
+with an appendix by D.~Bilyk, A.~Glazyrin, R.~Matzke, J.~Park, and O.~Vlasiuk,
+Probab. Theory Related Fields \textbf{184} (2022), 1197--1214, \url{https://doi.org/10.1007/s00440-022-01108-1}.
 
 \end{thebibliography}
 

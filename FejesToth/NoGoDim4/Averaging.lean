@@ -14,7 +14,8 @@ public import Mathlib.Analysis.Normed.Group.BallSphere
 # Three-point kernels: a priori boundedness and `O(d)`-averaging
 
 * `IsThreePointKernel d K`: the exact three-point certificate at the orthonormal-frame constant;
-* `IsThreePointKernel.abs_le`: `|K x y z| ≤ 9 C_d`, with no a priori assumption;
+* `IsThreePointKernelAt d C K`: the same certificate at an arbitrary constant `C`;
+* `IsThreePointKernelAt.abs_le`: `|K x y z| ≤ 9 C`, with no a priori assumption;
 * `exists_invariant`: averaging over signs and over Haar measure on `O(d)`.
 -/
 
@@ -38,6 +39,16 @@ def IsThreePointKernel (d : ℕ) (K : Sp d → Sp d → Sp d → ℝ) : Prop :=
       3 * Cd d - lineAngle (x : EuclideanSpace ℝ (Fin d)) y -
         lineAngle (y : EuclideanSpace ℝ (Fin d)) z - lineAngle (x : EuclideanSpace ℝ (Fin d)) z
 
+/-- The three-point certificate at an arbitrary constant `C`. -/
+def IsThreePointKernelAt (d : ℕ) (C : ℝ) (K : Sp d → Sp d → Sp d → ℝ) : Prop :=
+  Measurable (fun p : Sp d × Sp d × Sp d => K p.1 p.2.1 p.2.2) ∧ (∀ x, IsPSDKernel (K x)) ∧
+    ∀ x y z, K x y z + K y x z + K z x y ≤
+      3 * C - lineAngle (x : EuclideanSpace ℝ (Fin d)) y -
+        lineAngle (y : EuclideanSpace ℝ (Fin d)) z - lineAngle (x : EuclideanSpace ℝ (Fin d)) z
+
+lemma isThreePointKernel_iff {d : ℕ} {K : Sp d → Sp d → Sp d → ℝ} :
+    IsThreePointKernel d K ↔ IsThreePointKernelAt d (Cd d) K := Iff.rfl
+
 lemma lineAngle_nonneg' {d : ℕ} (x y : EuclideanSpace ℝ (Fin d)) : 0 ≤ lineAngle x y :=
   Real.arccos_nonneg _
 
@@ -45,11 +56,11 @@ lemma lineAngle_self {d : ℕ} (x : Sp d) :
     lineAngle (x : EuclideanSpace ℝ (Fin d)) x = 0 := by
   simp [lineAngle]
 
-namespace IsThreePointKernel
+namespace IsThreePointKernelAt
 
-variable {d : ℕ} {K : Sp d → Sp d → Sp d → ℝ}
+variable {d : ℕ} {C : ℝ} {K : Sp d → Sp d → Sp d → ℝ}
 
-lemma self_le (h : IsThreePointKernel d K) (x : Sp d) : K x x x ≤ Cd d := by
+lemma self_le (h : IsThreePointKernelAt d C K) (x : Sp d) : K x x x ≤ C := by
   have := h.2.2 x x x
   rw [lineAngle_self] at this
   linarith
@@ -73,7 +84,7 @@ lemma diag_aux {C p q r r' : ℝ} (hC : 0 ≤ C) (hp : p + 2 * r ≤ 3 * C) (hr 
     nlinarith
 
 /-- Uniform bound on the diagonal, from the triples `(x, x, x)`, `(x, y, y)` and `(y, x, x)`. -/
-lemma diag_le (h : IsThreePointKernel d K) (x y : Sp d) : K x y y ≤ 9 * Cd d := by
+lemma diag_le (h : IsThreePointKernelAt d C K) (x y : Sp d) : K x y y ≤ 9 * C := by
   have hx := h.self_le x
   have hy := h.self_le y
   have hx0 := (h.2.1 x).diag_nonneg x
@@ -91,16 +102,16 @@ lemma diag_le (h : IsThreePointKernel d K) (x y : Sp d) : K x y y ≤ 9 * Cd d :
     (c2.trans (mul_le_mul_of_nonneg_left hx p0)) p0 q0
 
 /-- **A priori boundedness.** -/
-theorem abs_le (h : IsThreePointKernel d K) (x y z : Sp d) : |K x y z| ≤ 9 * Cd d := by
+theorem abs_le (h : IsThreePointKernelAt d C K) (x y z : Sp d) : |K x y z| ≤ 9 * C := by
   have h1 := h.diag_le x y
   have h2 := h.diag_le x z
   have p0 := (h.2.1 x).diag_nonneg y
   have q0 := (h.2.1 x).diag_nonneg z
   refine abs_le_of_sq_le_sq ?_ (p0.trans h1)
   calc K x y z ^ 2 ≤ K x y y * K x z z := (h.2.1 x).cauchy_schwarz y z
-    _ ≤ (9 * Cd d) ^ 2 := by rw [sq]; exact mul_le_mul h1 h2 q0 (p0.trans h1)
+    _ ≤ (9 * C) ^ 2 := by rw [sq]; exact mul_le_mul h1 h2 q0 (p0.trans h1)
 
-end IsThreePointKernel
+end IsThreePointKernelAt
 
 /-! ### Averaging over signs -/
 
@@ -124,8 +135,8 @@ lemma lineAngle_neg_left {d : ℕ} (x y : EuclideanSpace ℝ (Fin d)) :
 lemma lineAngle_neg_right {d : ℕ} (x y : EuclideanSpace ℝ (Fin d)) :
     lineAngle x (-y) = lineAngle x y := by simp [lineAngle]
 
-lemma signAvg_kernel {d : ℕ} {K : Sp d → Sp d → Sp d → ℝ} (h : IsThreePointKernel d K) :
-    IsThreePointKernel d (signAvg K) := by
+lemma signAvg_kernel {d : ℕ} {C : ℝ} {K : Sp d → Sp d → Sp d → ℝ} (h : IsThreePointKernelAt d C K) :
+    IsThreePointKernelAt d C (signAvg K) := by
   obtain ⟨hm, hp, hi⟩ := h
   refine ⟨?_, fun x => ?_, fun x y z => ?_⟩
   · have hn : Measurable fun x : Sp d => -x :=
@@ -255,7 +266,7 @@ instance (d : ℕ) : (haarO d).IsMulLeftInvariant := by unfold haarO; infer_inst
 
 section
 
-variable {d : ℕ} {K : Sp d → Sp d → Sp d → ℝ}
+variable {d : ℕ} {C : ℝ} {K : Sp d → Sp d → Sp d → ℝ}
 
 /-- The average of `K` over `O(d)`. -/
 noncomputable def orthAvg (K : Sp d → Sp d → Sp d → ℝ) (x y z : Sp d) : ℝ :=
@@ -276,13 +287,13 @@ lemma measurable_orbit (hm : Measurable fun p : Sp d × Sp d × Sp d => K p.1 p.
     (by fun_prop)
   exact hm.comp (h1.prodMk (h2.prodMk h3))
 
-lemma integrable_orbit (h : IsThreePointKernel d K) (x y z : Sp d) :
+lemma integrable_orbit (h : IsThreePointKernelAt d C K) (x y z : Sp d) :
     Integrable (fun U : Og d => K (act U⁻¹ x) (act U⁻¹ y) (act U⁻¹ z)) (haarO d) := by
   have hm : Measurable fun U : Og d => K (act U⁻¹ x) (act U⁻¹ y) (act U⁻¹ z) :=
     (measurable_orbit h.1).comp (measurable_prodMk_left (x := (x, y, z)))
   exact integrable_of_bdd hm fun _ => h.abs_le _ _ _
 
-lemma orthAvg_psd (h : IsThreePointKernel d K) (x : Sp d) : IsPSDKernel (orthAvg K x) := by
+lemma orthAvg_psd (h : IsThreePointKernelAt d C K) (x : Sp d) : IsPSDKernel (orthAvg K x) := by
   refine ⟨fun y z => integral_congr_ae (ae_of_all _ fun U => (h.2.1 _).1 _ _), fun n y c => ?_⟩
   have hi := integrable_orbit h
   have : ∑ i, ∑ j, c i * c j * orthAvg K x (y i) (y j) =
@@ -295,9 +306,9 @@ lemma orthAvg_psd (h : IsThreePointKernel d K) (x : Sp d) : IsPSDKernel (orthAvg
   rw [this]
   exact integral_nonneg fun U => (h.2.1 _).2 n (fun i => act U⁻¹ (y i)) c
 
-lemma orthAvg_le (h : IsThreePointKernel d K) (x y z : Sp d) :
+lemma orthAvg_le (h : IsThreePointKernelAt d C K) (x y z : Sp d) :
     orthAvg K x y z + orthAvg K y x z + orthAvg K z x y ≤
-      3 * Cd d - lineAngle (x : EuclideanSpace ℝ (Fin d)) y -
+      3 * C - lineAngle (x : EuclideanSpace ℝ (Fin d)) y -
         lineAngle (y : EuclideanSpace ℝ (Fin d)) z -
         lineAngle (x : EuclideanSpace ℝ (Fin d)) z := by
   have i1 := integrable_orbit h x y z
@@ -310,7 +321,7 @@ lemma orthAvg_le (h : IsThreePointKernel d K) (x y z : Sp d) :
   unfold orthAvg
   rw [← e2]
   have h1 := integral_mono (μ := haarO d) ((i1.add i2).add i3)
-    (integrable_const (3 * Cd d - lineAngle (x : EuclideanSpace ℝ (Fin d)) y -
+    (integrable_const (3 * C - lineAngle (x : EuclideanSpace ℝ (Fin d)) y -
       lineAngle (y : EuclideanSpace ℝ (Fin d)) z - lineAngle (x : EuclideanSpace ℝ (Fin d)) z))
     fun U => by
       have := h.2.2 (act U⁻¹ x) (act U⁻¹ y) (act U⁻¹ z)
@@ -328,13 +339,13 @@ lemma orthAvg_inv (K : Sp d → Sp d → Sp d → ℝ) (V : Og d) (x y z : Sp d)
   simp only [← act_mul]
   exact this.symm
 
-lemma orthAvg_kernel (h : IsThreePointKernel d K) : IsThreePointKernel d (orthAvg K) :=
+lemma orthAvg_kernel (h : IsThreePointKernelAt d C K) : IsThreePointKernelAt d C (orthAvg K) :=
   ⟨((measurable_orbit h.1).stronglyMeasurable.integral_prod_right (ν := haarO d)).measurable,
     orthAvg_psd h, orthAvg_le h⟩
 
-/-- **Averaging.**  An exact three-point kernel can be made even and `O(d)`-invariant. -/
-theorem exists_invariant (h : IsThreePointKernel d K) :
-    ∃ K' : Sp d → Sp d → Sp d → ℝ, IsThreePointKernel d K' ∧
+/-- **Averaging.**  A three-point kernel at any constant can be made even and `O(d)`-invariant. -/
+theorem exists_invariant (h : IsThreePointKernelAt d C K) :
+    ∃ K' : Sp d → Sp d → Sp d → ℝ, IsThreePointKernelAt d C K' ∧
       (∀ x y z, K' (-x) y z = K' x y z) ∧ (∀ x y z, K' x (-y) z = K' x y z) ∧
       ∀ (g : EuclideanSpace ℝ (Fin d) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin d)) (x y z),
         K' (rotS g x) (rotS g y) (rotS g z) = K' x y z := by

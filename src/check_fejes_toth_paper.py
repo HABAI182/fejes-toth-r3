@@ -1,10 +1,14 @@
 """Consistency check of paper/fejes_toth_r3.tex and README.md against the Lean sources.
 
-Only the standard library is used.  All table and identity checks are exact.
-Options: --json FILE writes the results; --tex, --readme check other files (used by --self-test);
---self-test also runs the check on deliberately damaged copies and requires that each is rejected.
+Only the standard library is used.  All table and identity checks are exact.  If Node.js and the package
+katex are available (workspace/logs/katex/node_modules, or the folder given by KATEX_MODULES), every
+formula of the paper is parsed with KaTeX; otherwise this check is reported as skipped.
+The check is also run on deliberately damaged copies, and each of them must be rejected.
+Options: --json FILE writes the results; --tex, --readme check other files; --no-self-test leaves out the
+damaged copies.
 """
-import argparse, hashlib, json, math, pathlib, re, sys, tempfile
+import argparse, hashlib, json, math, os, pathlib, re, shutil, subprocess, sys
+from concurrent.futures import ThreadPoolExecutor
 from fractions import Fraction as Q
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -20,9 +24,18 @@ FORBIDDEN = [r"\bAI\b", r"\bLLMs?\b", r"\bGPT", r"\bclaude\b", r"\bgemini\b", r"
     r"\bhistoric\b", r"\bcutting[- ]edge", r"\bparadigm"]
 
 
+PLACEHOLDERS = ["[CITATION", "TODO", "TBD", "PLACEHOLDER", "FIXME", "[AUTHOR", "[EMAIL", "[AFFILIATION", "[DOI", "[LICENSE",
+                "[LICENCE", "[DATE", "[REPOSITORY", "Author name", "??"]
+EMAIL = "hebailian@zju.edu.cn"
+PACKAGES = {"amsmath", "amssymb", "amsthm", "mathtools", "booktabs", "hyperref", "geometry", "microtype", "enumitem"}
+KATEX = pathlib.Path(os.environ.get("KATEX_MODULES") or ROOT / "workspace" / "logs" / "katex" / "node_modules")
+DECL = re.compile(r"^\s*(?:@\[[^\]]*\]\s*)*(?:(?:private|protected|noncomputable|public|nonrec)\s+)*"
+                  r"(?:theorem|lemma|def|abbrev|structure|inductive)\s+([^\s:({\[]+)", re.M)
+
+
 class Report:
     def __init__(self):
-        self.items = []
+        self.items, self.skipped = [], []
 
     def __call__(self, name, ok, detail=""):
         self.items.append({"check": name, "ok": bool(ok), "detail": str(detail)})
@@ -48,18 +61,31 @@ def lean_rows(name):
             for i, j, r in re.findall(r"\| (\d), (\d) => \[([^\]]*)\]", body)}
 
 
+PARTS = [("core", "FejesToth"), ("extras", "FejesToth.AuditExtras"), ("nogo", "FejesToth.NoGoDim4"),
+         ("discrete", "FejesToth.DiscreteAsymptotic")]
+
+
+def part_of(mod):
+    head = mod.split(".")[0]
+    return {"AuditExtras": "extras", "NoGoDim4": "nogo", "DiscreteAsymptotic": "discrete"}.get(head, "core")
+
+
 def lean_index():
-    """Modules (dotted, without the FejesToth prefix) and declared names (last components)."""
+    """Modules (dotted, without the FejesToth prefix), declared names, and modules and modules with
+    declarations in each part.  The root module FejesToth.lean belongs to the core part."""
     mods, decls = set(), set()
+    count = {k: [0, 0] for k, _ in PARTS}
+    count["core"][0] += 1
     for f in LEAN.rglob("*.lean"):
         rel = f.relative_to(LEAN).with_suffix("")
-        mods.add(".".join(rel.parts))
-        if rel.parts[0] == "Certs" and rel.parts[1] != "Cover":
-            continue
-        t = read(f)
-        decls |= set(re.findall(r"^\s*(?:@\[[^\]]*\]\s*)?(?:(?:private|protected|noncomputable|public)\s+)*"
-                                r"(?:theorem|lemma|def|abbrev|structure|inductive)\s+([^\s:({\[]+)", t, re.M))
-    return mods, decls
+        m = ".".join(rel.parts)
+        mods.add(m)
+        found = set(DECL.findall(read(f)))
+        count[part_of(m)][0] += 1
+        count[part_of(m)][1] += bool(found)
+        if not re.fullmatch(r"Certs\.Shard\d\d", m):
+            decls |= found
+    return mods, decls, count
 
 
 def decode_certificates():
@@ -237,9 +263,119 @@ def check_certificate_numbers(rep, tex, readme, cert):
             rep(f"number of {what} ({n}) in the {label}", said and set(said) <= {n} | (set(kinds) if what == "leaves" else set()), said)
     for k, n in enumerate(kinds):
         rep(f"number of leaves of kind {k} ({n}) in the paper", re.search(rf"\({k}\).*?There are {n} such leaves", flat, re.S))
-    files = sum(1 for _ in LEAN.rglob("*.lean"))
-    ok = all(re.search(rf"\b{x}\b", t) for t in (flat, readme) for x in (files, files + 1))
-    rep(f"module counts {files} and {files + 1}", ok and len(list((LEAN / "Certs").glob("Shard*.lean"))) == 60)
+
+
+def check_counts(rep, tex, readme, count):
+    """The tables of the parts: modules, constants and replayed modules."""
+    want = {root: tuple(count[k]) for k, root in PARTS}
+    total = [sum(v[i] for v in want.values()) for i in (0, 1)]
+    body = re.search(r"\\label\{tab:parts\}(.*?)\\end\{tabular\}", tex, re.S)
+    num = lambda c: int(c.strip().strip("$"))
+    in_tex, in_md, sums = {}, {}, {}
+    for line in body[1].split("\n") if body else []:
+        c = line.rstrip().removesuffix("\\\\").split("&")
+        if len(c) == 5 and "$" in c[2]:
+            m = re.search(r"\\lean\{([^}]*)\}", c[1])
+            (in_tex if m else sums)[m[1] if m else "paper"] = tuple(map(num, (c[2], c[4], c[3])))
+    for line in readme.split("\n"):
+        c = [x.strip() for x in line.strip().strip("|").split("|")]
+        if len(c) == 5 and c[2].isdigit():
+            (in_md if c[1] else sums)[c[1].strip("`") if c[1] else "README"] = (int(c[2]), int(c[4]), int(c[3]))
+    for label, got in (("paper", in_tex), ("README", in_md)):
+        rep(f"module counts in the {label}: " + ", ".join(f"{k} {v[0]}/{v[1]}" for k, v in want.items()),
+            {k: v[:2] for k, v in got.items()} == want, (got, want))
+        s = sums.get(label, (0, 0, 0))
+        rep(f"totals in the {label}: {total[0]} modules, {total[1]} with declarations",
+            s[:2] == tuple(total) and s[2] == sum(v[2] for v in got.values()), (s, total))
+    rep("number of constants agrees in paper and README", in_tex == in_md and sums.get("paper") == sums.get("README"))
+    flat = tex.replace("$", "")
+    said = {"modules": [int(x) for x in re.findall(r"consists of the (\d+)\s+modules", flat)],
+            "constants": [int(x) for x in re.findall(r"all (\d+)\s+constants", flat)],
+            "replayed": [int(x) for x in re.findall(r"each of the (\d+)\s+modules with declarations", flat)
+                         + re.findall(r"all (\d+)\s+were\s+accepted", flat) + re.findall(r"All (\d+)\s+modules\s+with\s+declarations", readme)],
+            "discrete": [int(x) for x in re.findall(r"in the (\d+) modules described", flat)]}
+    ok = (said["modules"] == [total[0]] and said["constants"] == [sums.get("paper", (0, 0, 0))[2]] and said["replayed"] == [total[1]] * 3
+          and said["discrete"] == [want["FejesToth.DiscreteAsymptotic"][0]])
+    rep("counts in the running text", ok, said)
+    rep("60 certificate modules", len(list((LEAN / "Certs").glob("Shard*.lean"))) == 60)
+
+
+# ---------------------------------------------------------------- the certificate for d >= 4
+
+def nogo_data():
+    """Triples, matrices and interior terms of the certificate, read from the Lean sources."""
+    asm, dat = read(LEAN / "NoGoDim4" / "Assembly.lean"), read(LEAN / "NoGoDim4" / "CertData.lean")
+    trs = [tuple(map(int, x)) for x in re.findall(r"\((\d), (\d), (\d), (\d+)\)", asm.split("def trs")[1].split("theorem trs_ok")[0])]
+    m = re.search(r"\(a := (\d+)\) \(b := (\d+)\) \(c := (\d+)\) \(a' := (\d+)\) \(b' := (\d+)\) \(c' := (\d+)\)", asm)
+    Y = tuple(map(int, m.groups()))
+    items = [(n == "true", int(p), int(q), int(r), int(a), int(b), int(c)) for n, p, q, r, a, b, c in
+             re.findall(r"\u27e8(true|false), (\d), (\d), (\d), (-?\d+), (-?\d+), (-?\d+),", dat)]
+    return trs, Y, items
+
+
+def nogo_numbers(trs, Y, items):
+    """Smallest margin over the modes, threshold of the tail estimate, T0 and T1, in floating point."""
+    s = [math.pi / 36, 13 * math.pi / 450, math.pi / 2 - math.pi / 36, math.pi / 2 - 13 * math.pi / 450, math.pi / 2]
+    dih = lambda p, q, r: (math.cos(r) - math.cos(p) * math.cos(q)) / (math.sin(p) * math.sin(q))
+    cs = [(-1 if n else 1) * dih(s[p], s[q], s[r]) for n, p, q, r, *_ in items]
+    ws = [i[4:] for i in items]
+    P0, P1, worst = [1.0] * len(cs), cs[:], math.inf
+    for m in range(2001):
+        sg = (-1) ** m
+        a, b, c = (Y[k] + sg * Y[k + 3] - sum(w[k] * p for w, p in zip(ws, P0)) for k in range(3))
+        worst = min(worst, (a * c - b * b / 4) / (a + c) if min(a, c) > 0 else -1)
+        P0, P1 = P1, [((2 * m + 3) * x * v - (m + 1) * u) / (m + 2) for x, u, v in zip(cs, P0, P1)]
+    size = [sum(abs(w[k]) / math.sqrt(1 - x * x) for w, x in zip(ws, cs)) for k in range(3)]
+
+    def tail(m):
+        z = math.sqrt(math.pi / (2 * m))
+        return all((a := Y[0] + sg * Y[3] - z * size[0]) > 0 and (c := Y[2] + sg * Y[5] - z * size[2]) > 0
+                   and (Y[1] + sg * Y[4] + z * size[1]) ** 2 <= 4 * a * c for sg in (1, -1))
+    start = next(m for m in range(1, 10 ** 5) if tail(m))
+    psi = lambda a: math.pi / 2 * math.sin(a) ** 2 - a
+    q0 = lambda a, c: (1 - c * c) * psi(a) / 2 + c * c * a
+    q1 = lambda a, c: -1.5 * c * c * psi(a)
+    h = math.pi / 2
+
+    def f0(i, j, c):
+        if i < 2:
+            return s[j - 2] - h + q0(s[i], c) if j < 4 else q0(s[i], c) - h
+        return h * (c * c - 1) - q0(s[i - 2], c) - (q0(s[j - 2], c) if j < 4 else 0)
+
+    def f1(i, j, c):
+        if i < 2:
+            return q1(s[i], c) - (psi(s[j - 2]) / 2 if j < 4 else 0)
+        return -q1(s[i - 2], c) - (q1(s[j - 2], c) if j < 4 else 0)
+    tri = lambda f, p, q, r: f(p, q, dih(s[p], s[q], s[r])) + f(p, r, dih(s[p], s[r], s[q])) + f(q, r, dih(s[q], s[r], s[p]))
+    a, b = s[:2]
+    up, dn = (lambda x, y: psi(y - x) - psi(x) - psi(y)), (lambda x, y: psi(x + y) - psi(x) - psi(y))
+    T0 = 2 * a * (Y[0] + Y[1]) + 2 * b * Y[2] - sum(w * (tri(f0, p, q, r) + s[p] + s[q] + s[r]) for p, q, r, w in trs)
+    T1 = (Y[0] * up(a, a) + Y[1] * up(a, b) + Y[2] * up(b, b) + Y[3] * dn(a, a) + Y[4] * dn(a, b) + Y[5] * dn(b, b)
+          - sum(w * tri(f1, p, q, r) for p, q, r, w in trs))
+    return worst, start, T0, T1
+
+
+def check_nogo(rep, tex, nogo):
+    (trs, Y, items), (worst, start, T0, T1) = nogo
+    deg = {"5": 0, "5.2": 1, "85": 2, "84.8": 3, "90": 4}
+    body = re.search(r"\\label\{tab:triples\}(.*?)\\end\{tabular\}", tex, re.S)
+    got = [tuple(deg.get(x.strip(), -1) for x in a.split(",\\,")) + (int(w),) for a, w in
+           re.findall(r"\$\(([^)]*)\)\$ & \$(\d+)\$", body[1] if body else "")]
+    rep(f"the {len(trs)} triples and weights agree with NoGoDim4.Assembly", len(trs) == 10 and sorted(got) == sorted(trs), (got, trs))
+    mats = [tuple(map(int, m)) for m in re.findall(r"\\begin\{pmatrix\}(\d+)&(\d+)\\\\(\d+)&(\d+)\\end\{pmatrix\}", tex)]
+    want = [(Y[k], Y[k + 1] // 2, Y[k + 1] // 2, Y[k + 2]) for k in (0, 3)]
+    rep("the matrices Y_0 and Y_pi agree with NoGoDim4.Assembly", mats == want and Y[1] % 2 == Y[4] % 2 == 0, (mats, want))
+    psd = lambda a, b, d: a >= 0 and d >= 0 and a * d >= b * b
+    (a, b, _, d), (e, f, _, g) = want
+    rep("Y_0 + Y_pi and Y_0 - Y_pi positive semidefinite, Y_pi not", psd(a + e, b + f, d + g) and psd(a - e, b - f, d - g) and not psd(e, f, g))
+    flat = tex.replace("$", "")
+    rep("number of interior terms", len(items) == 20 and len(re.findall(r"\\sum_\{i=1\}\^\{20\}", tex)) == 3, len(items))
+    rep("modes 0 to 2000 positive (floating point)", worst > 1, worst)
+    rep(f"tail estimate suffices from m = {start} (floating point)", f"suffices already for m\\ge{start}." in flat)
+    lean = read(LEAN / "NoGoDim4" / "Cert.lean")
+    rep("range of the mode check in Lean", "(hm : m < 2000)" in lean and "checked for m<2000 " in flat and "For m\\ge2000 it" in flat)
+    said = [f"T_0\\approx{T0:.2f}", f"T_1\\approx{T1:.2f}", f"about {(T0 + T1) / 1e5:.5f} for d=4", f"slope about {T1 / 2e5:.6f} in"]
+    rep("values of T_0, T_1 and of the slope", T0 < 0 and T1 < 0 and all(x in flat for x in said), [x for x in said if x not in flat])
 
 
 EXTERNAL = {"sorry", "native_decide", "decide +kernel", "#print axioms", "propext", "Classical.choice", "Quot.sound",
@@ -248,7 +384,8 @@ EXTERNAL = {"sorry", "native_decide", "decide +kernel", "#print axioms", "propex
 
 def check_names(rep, tex, readme, mods, decls):
     names = re.findall(r"\\lean\{([^}]*)\}", tex.split("\\begin{document}")[-1])
-    known = lambda n: n in mods or n in decls or n in EXTERNAL or n.removeprefix("FejesToth.") in mods | decls
+    short = {m.split(".", 1)[1] for m in mods if re.match(r"(NoGoDim4|DiscreteAsymptotic)\.", m)}
+    known = lambda n: n in mods or n in decls or n in EXTERNAL or n in short or n.removeprefix("FejesToth.") in mods | decls
     rep(f"Lean names in the paper exist ({len(set(names))} distinct)", names and all(map(known, names)), sorted({n for n in names if not known(n)}))
     code = re.sub(r"```.*?```", "", readme, flags=re.S)
     ticks = [t for t in re.findall(r"`([^`\n]+)`", code)]
@@ -258,19 +395,29 @@ def check_names(rep, tex, readme, mods, decls):
             cand = [ROOT, LEAN]
             if not any((list(c.glob(t)) if "*" in t else (c / t).exists()) for c in cand):
                 bad.append(t)
-        elif re.fullmatch(r"[A-Za-z]\w*_\w+|[A-Z][a-z]+\w*[A-Z0-9]\w*|target\w+", t) and not known(t):
+        elif re.fullmatch(r"[A-Za-z]\w+_\w+|[A-Z][a-z]+\w*[A-Z0-9]\w*|target\w+", t) and not known(t):
             if not (re.fullmatch(r"Shard\d\d", t) and f"Certs.{t}" in mods):
                 bad.append(t)
     rep(f"files and Lean names in the README exist ({len(set(ticks))} code spans)", not bad, bad)
-    for m in re.findall(r"^\| [^|]* \| `(\w+)` \| `FejesToth/(\w+)\.lean` \|", readme, re.M):
-        rep(f"README: {m[0]} is declared in {m[1]}.lean", re.search(rf"^(?:theorem|lemma) {m[0]}\b", read(LEAN / f"{m[1]}.lean"), re.M))
-    used = {n for n in names if n in mods}
-    missing = {m for m in mods if m not in used and not re.fullmatch(r"Certs\.Shard\d\d|SinTable\.Part\d", m)}
-    rep("file map of the paper lists every module", not missing, sorted(missing))
+    table = re.findall(r"^\| [^|]* \| `([\w.]+)` \| `FejesToth/([\w/]+)\.lean` \|", readme, re.M)
+    bad = [m for m in table if not (LEAN / f"{m[1]}.lean").exists()
+           or not re.search(rf"^(?:theorem|lemma) {re.escape(m[0])}\s", read(LEAN / f"{m[1]}.lean"), re.M)]
+    rep(f"README: the {len(table)} results are declared in the named files", len(table) >= 20 and not bad, bad)
+    main = re.search(r"\\label\{tab:theorems\}(.*?)\\end\{tabular\}", tex, re.S)
+    listed = set(re.findall(r"\\lean\{([^}]*)\}", main[1].rsplit("prop:psd", 1)[0] if main else ""))
+    audit = set(re.findall(r"^#print axioms FejesToth\.(?:NoGo\.|Discrete\.)?(\S+)", read(ROOT / "workspace" / "s13_axioms_check.lean"), re.M))
+    rep(f"the axioms of the {len(listed)} listed results are printed by the audit file", len(listed) == 19 and listed <= audit, sorted(listed - audit))
+    ranges = {f"Certs.Shard{i:02d}" for i in range(1, 61)} | {f"SinTable.Part{i}" for i in range(1, 5)}
+    for label, pre in (("tab:files", ""), ("tab:files-nogo", "NoGoDim4."), ("tab:files-discrete", "DiscreteAsymptotic.")):
+        body = re.search(r"\\label\{" + label + r"\}(.*?)\\end\{tabular\}", tex, re.S)
+        got = [pre + n for n in re.findall(r"\\lean\{([^}]*)\}", body[1] if body else "")]
+        want = {m for m in mods if (m.startswith(pre) if pre else not re.match(r"(NoGoDim4|DiscreteAsymptotic)\.", m))}
+        full = set(got) | (ranges if not pre else set())
+        rep(f"file map {label} lists exactly the {len(want)} modules", full == want and len(got) == len(set(got)), sorted(full ^ want))
     for label, txt in (("paper", tex), ("README", readme)):
         targets = set(re.findall(r"(?:lake build|leanchecker) FejesToth\.([\w.]+)", txt)) - {"Certs.Shard"}
         rep(f"build targets in the {label} exist", targets and targets <= mods, sorted(targets - mods))
-    paths = re.findall(r"\\file\{([^}]*)\}", tex) + re.findall(r"\bworkspace/[\w./]+|\bsrc/[\w./]+\.py", tex + readme)
+    paths = re.findall(r"\\file\{([^}]*)\}", tex) + re.findall(r"\bworkspace/[\w./]+\.lean|\bsrc/[\w./]+\.py", tex + readme)
     bad = [p for p in paths if ("/" in p or p.endswith(".lean")) and not p.startswith("leanprover/") and not (ROOT / p).exists()]
     rep("paths in paper and README exist", not bad, bad)
 
@@ -317,14 +464,20 @@ def check_latex(rep, raw):
     mathcal mathbf mathrm mathsf operatorname langle rangle lvert rvert lVert rVert lfloor rfloor lambda Lambda rho beta ell varepsilon
     delta theta mu nu pi sigma Sigma varphi psi chi tau alpha gamma eta angle frac tfrac sum int iint iiint min max cos sin tan arccos
     le ge ne in to infty cdot times dots quad qquad bigl bigr Bigl Bigr left right bar widehat perp mid subset cup cap mapsto
-    downarrow equiv notin not i R Z S pm partial operatorname textwidth dd""".split())
+    downarrow equiv notin not i R Z S pm partial operatorname textwidth dd email address date textup begingroup raggedright let tabularnewline alph
+    arcsin sqrt ge approx Gamma dim lfloor rfloor Bigl Bigr nmid nu mu texorpdfstring c circ psi""".split())
     used = set(re.findall(r"\\([A-Za-z]+)", body)) | {"R"}
     rep("control sequences known", used <= std | pre, sorted(used - std - pre))
+    pk = [x.strip() for g in re.findall(r"\\usepackage(?:\[[^\]]*\])?\{([^}]*)\}", tex) for x in g.split(",")]
+    rep("only standard packages, no external files", set(pk) <= PACKAGES and
+        not re.search(r"\\(?:input|include|includegraphics|bibliography|addbibresource)\b", tex), sorted(set(pk) - PACKAGES))
+    rep("author, affiliation, e-mail address and date", all(x in tex for x in
+        ("\\author{Bailian He}", "\\address{Zhejiang University}", "\\email{%s}" % EMAIL, "\\date{December 2026}")))
     rep("document is complete", all(x in tex for x in ("\\begin{abstract}", "\\maketitle", "\\begin{thebibliography}", "\\end{document}")))
     # rows of every tabular have as many cells as the column specification
     bad = []
     for spec, b in re.findall(r"\\begin\{tabular\}\{((?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*)\}(.*?)\\end\{tabular\}", tex, re.S):
-        s = re.sub(r"\*\{(\d+)\}\{(\w)\}", lambda m: m[2] * int(m[1]), spec); s = re.sub(r"p\{[^}]*\}", "p", s)
+        s = re.sub(r"\*\{(\d+)\}\{(\w)\}", lambda m: m[2] * int(m[1]), spec); s = re.sub(r"p\{[^}]*\}", "p", s); s = re.sub(r"@\{[^}]*\}", "", s)
         for line in b.split("\n"):
             if line.rstrip().endswith("\\\\"):
                 k = line.replace("\\&", "").count("&") + 1 + sum(int(x) - 1 for x in re.findall(r"\\multicolumn\{(\d+)\}", line))
@@ -333,25 +486,75 @@ def check_latex(rep, raw):
     rep("table rows match their column specifications", not bad, bad[:3])
 
 
+NODE = """
+const katex = require(process.argv[1] + '/katex');
+const [macros, items] = JSON.parse(require('fs').readFileSync(0, 'utf8'));
+const bad = [];
+for (const [display, s] of items) {
+  try { katex.renderToString(s, {displayMode: display, throwOnError: true, strict: false, macros: {...macros}}); }
+  catch (e) { bad.push(s.slice(0, 60) + ' : ' + e.message.slice(0, 100)); }
+}
+console.log(JSON.stringify(bad));
+"""
+
+
+def formulas(raw):
+    """All formulas of the document as pairs (display, source)."""
+    t = strip_tex_comments(raw).split("\\begin{document}")[-1]
+    t = re.sub(r"\\begin\{verbatim\}.*?\\end\{verbatim\}", "", t, flags=re.S)
+    t = re.sub(r"\\(?:lean|file|url|label)\{[^}]*\}", "", t)
+    out = []
+
+    def env(m):
+        name = m[1].rstrip("*")
+        out.append((True, m[2] if name == "equation" else
+                    "\\begin{%s}%s\\end{%s}" % (("gather*" if name == "multline" else name + "*"), m[2], ("gather*" if name == "multline" else name + "*"))))
+        return " "
+
+    def keep(display):
+        return lambda m: out.append((display, m[1])) or " "
+    t = re.sub(r"\\begin\{((?:equation|align|multline|gather)\*?)\}(.*?)\\end\{\1\}", env, t, flags=re.S)
+    t = re.sub(r"(?<!\\)\\\[(.*?)\\\]", keep(True), t, flags=re.S)
+    re.sub(r"(?<!\\)\$(.*?)(?<!\\)\$", keep(False), t, flags=re.S)
+    return out
+
+
+def check_katex(rep, raw):
+    node = shutil.which("node")
+    if not node or not (KATEX / "katex").is_dir():
+        rep.skipped.append("KaTeX: Node.js or the package katex not found")
+        return
+    macros = {}
+    for m in re.finditer(r"^\\newcommand\{(\\[A-Za-z]+)\}(?:\[\d\])?\{(.*)\}$", raw, re.M):
+        macros[m[1]] = m[2]
+    items = formulas(raw)
+    r = subprocess.run([node, "-e", NODE, str(KATEX)], input=json.dumps([macros, items]), capture_output=True, text=True, encoding="utf-8")
+    bad = json.loads(r.stdout) if r.returncode == 0 else [r.stderr[-300:]]
+    rep(f"KaTeX parses all {len(items)} formulas", len(items) > 1200 and not bad, bad[:3])
+
+
 def check_text(rep, name, t):
     hits = [m[0] for p in FORBIDDEN for m in re.finditer(p, t, re.I)]
     rep(f"{name}: no forbidden words", not hits, hits)
     rep(f"{name}: ASCII only", t.isascii(), [c for c in t if ord(c) > 127][:5])
     rep(f"{name}: statement hash", SHA in t and all(h == SHA for h in re.findall(r"\b[0-9a-f]{64}\b", t)))
-    rep(f"{name}: no e-mail address or local path", not re.search(r"[\w.]+@[\w.]+\.\w+|[CD]:\\", t))
+    rep(f"{name}: no placeholders", not any(p in t for p in PLACEHOLDERS), [p for p in PLACEHOLDERS if p in t])
+    rep(f"{name}: only the author's e-mail address, no local path", set(re.findall(r"[\w.]+@[\w.]+\.[A-Za-z]{2,}", t)) == {EMAIL}
+        and not re.search(r"\b[CD]:\\", t))
 
 
-def run(tex_path, readme_path, shared):
+def run(raw, readme, shared):
     rep = Report()
-    raw, readme = read(tex_path), read(readme_path)
     tex = strip_tex_comments(raw)
-    V, C, R, mods, decls, cert = shared
-    rep("SHA256 of FejesToth/Statement.lean", hashlib.sha256((LEAN / "Statement.lean").read_bytes()).hexdigest() == SHA)
-    check_math(rep, V, C, R)
+    V, C, R, mods, decls, count, cert, nogo, fixed = shared
+    rep.items += fixed
     check_tables(rep, tex, V, C, R)
     check_certificate_numbers(rep, tex, readme, cert)
+    check_counts(rep, tex, readme, count)
+    check_nogo(rep, tex, nogo)
     check_names(rep, tex, readme, mods, decls)
     check_latex(rep, raw)
+    check_katex(rep, raw)
     check_text(rep, "paper", raw)
     check_text(rep, "README", readme)
     tool = read(ROOT / "lean-toolchain").strip()
@@ -359,14 +562,27 @@ def run(tex_path, readme_path, shared):
     return rep
 
 
+# (name, file, old text, new text)
 DAMAGE = [("table entry", "tex", "$-641$", "$-614$"), ("table sign", "tex", "$V_{03}$ & $-202$", "$V_{03}$ & $202$"),
     ("C entry", "tex", "$5514$", "$5541$"), ("block entry", "tex", "$14200.00$", "$14201.00$"),
     ("theorem name", "tex", r"\lean{kernel_psd}", r"\lean{kernel_psd_strong}"), ("module name", "tex", r"\lean{CertLoops}", r"\lean{CertLoop}"),
-    ("leaf count", "tex", "$39249$", "$39339$"), ("region row", "tex", "$13381$", "$13380$"), ("reference", "tex", r"\ref{lem:frame}", r"\ref{lem:frames}"),
-    ("citation", "tex", r"\cite{Lean4}", r"\cite{Lean5}"), ("brace", "tex", r"\begin{abstract}", r"\begin{abstract}{"),
+    ("theorem name", "tex", r"\lean{no_three_point_kernel_gap}", r"\lean{no_three_point_kernel_gaps}"),
+    ("omitted module", "tex", r"\lean{FrameMin}, ", ""), ("module in the wrong table", "tex", r"\lean{Gap}, ", r"\lean{Gap}, \lean{NearSet}, "),
+    ("module count", "tex", "$38$ & $778$", "$37$ & $778$"), ("module count", "readme", "| 28 | 873 |", "| 27 | 873 |"),
+    ("constant count", "readme", "| 38 | 778 |", "| 38 | 779 |"), ("total", "tex", "the $173$ modules", "the $172$ modules"),
+    ("replay count", "tex", "all $170$ were", "all $171$ were"),
+    ("leaf count", "tex", "$39249$", "$39339$"), ("region row", "tex", "$13381$", "$13380$"),
+    ("weight of a triple", "tex", "$60654$", "$60645$"), ("matrix entry", "tex", "12596", "12569"), ("tail threshold", "tex", "$m\\ge1598$", "$m\\ge1498$"),
+    ("value of T_0", "tex", "-65.84", "-65.48"),
+    ("reference", "tex", r"\ref{lem:frame}", r"\ref{lem:frames}"), ("citation", "tex", r"\cite{BilykDai2019}", r"\cite{BilykDai2018}"),
+    ("uncited entry", "tex", r"\cite{BilykDai2019}", ""), ("brace", "tex", r"\begin{abstract}", r"\begin{abstract}{"),
     ("environment", "tex", r"\end{corollary}", ""), ("hash", "tex", SHA, SHA[:-1] + "8"), ("hash", "readme", SHA, SHA[:-1] + "8"),
     ("forbidden word", "tex", "\\maketitle", "\\maketitle A breakthrough."), ("theorem name", "readme", "`target_proof`", "`target_prof`"),
-    ("file name", "readme", "`FejesToth/Dim2.lean`", "`FejesToth/Dim3.lean`"), ("math mode", "tex", "$39249$", "$39249")]
+    ("wrong file", "readme", "`FejesToth/NoGoDim4/Gap.lean`", "`FejesToth/NoGoDim4/Dual.lean`"),
+    ("file name", "readme", "`FejesToth/Dim2.lean`", "`FejesToth/Dim3.lean`"), ("math mode", "tex", "$39249$", "$39249"),
+    ("formula", "tex", r"C_d=\frac{(d-1)\pi}{2d}", r"C_d=\frac{(d-1)\pi}2d}{"), ("formula argument", "tex", r"\sqrt{Ct}", r"\sqrt[{Ct}"),
+    ("placeholder", "tex", r"\date{December 2026}", r"\date{TBD}"), ("placeholder", "readme", "Bailian He", "[AUTHOR]"),
+    ("author", "tex", r"\author{Bailian He}", r"\author{}"), ("package", "tex", r"\usepackage{booktabs}", r"\usepackage{booktabs}\usepackage{tikz}")]
 
 
 def main():
@@ -374,30 +590,40 @@ def main():
     ap.add_argument("--tex", default=ROOT / "paper" / "fejes_toth_r3.tex")
     ap.add_argument("--readme", default=ROOT / "README.md")
     ap.add_argument("--json")
-    ap.add_argument("--self-test", action="store_true")
+    ap.add_argument("--no-self-test", action="store_true")
     a = ap.parse_args()
-    shared = (lean_rows("vRow"), lean_rows("cRow"), lean_rows("rRow"), *lean_index(), decode_certificates())
-    rep = run(a.tex, a.readme, shared)
+    # Checks which do not depend on the two texts are done once.
+    V, C, R = (lean_rows(n) for n in ("vRow", "cRow", "rRow"))
+    fixed = Report()
+    fixed("SHA256 of FejesToth/Statement.lean", hashlib.sha256((LEAN / "Statement.lean").read_bytes()).hexdigest() == SHA)
+    check_math(fixed, V, C, R)
+    nogo = nogo_data()
+    shared = (V, C, R, *lean_index(), decode_certificates(), (nogo, nogo_numbers(*nogo)), fixed.items)
+    src = {"tex": read(a.tex), "readme": read(a.readme)}
+    rep = run(src["tex"], src["readme"], shared)
     for i in rep.items:
         print(("PASS  " if i["ok"] else "FAIL  ") + i["check"] + ("" if i["ok"] else "   " + i["detail"]))
+    for s in rep.skipped:
+        print("SKIP  " + s)
     controls = []
-    if a.self_test:
-        with tempfile.TemporaryDirectory() as d:
-            for name, which, old, new in DAMAGE:
-                src = {"tex": read(a.tex), "readme": read(a.readme)}
-                applied = old in src[which]
-                src[which] = src[which].replace(old, new, 1)
-                for k, v in src.items():
-                    (pathlib.Path(d) / k).write_text(v, encoding="utf-8", newline="\n")
-                bad = run(pathlib.Path(d) / "tex", pathlib.Path(d) / "readme", shared).failures
-                new_bad = [b["check"] for b in bad if b["check"] not in {f["check"] for f in rep.failures}]
-                controls.append({"damage": f"{name} ({which})", "detected": applied and bool(new_bad), "by": new_bad})
-                print(("DETECTED  " if controls[-1]["detected"] else "MISSED    ") + controls[-1]["damage"] + "  by " + "; ".join(new_bad))
+    if not a.no_self_test:
+        before = {f["check"] for f in rep.failures}
+
+        def control(d):
+            name, which, old, new = d
+            damaged = {**src, which: src[which].replace(old, new, 1)}
+            bad = [b["check"] for b in run(damaged["tex"], damaged["readme"], shared).failures if b["check"] not in before]
+            return {"damage": f"{name} ({which})", "detected": old in src[which] and bool(bad), "by": bad}
+        with ThreadPoolExecutor(4) as ex:
+            controls = list(ex.map(control, DAMAGE))
+        for c in controls:
+            print(("DETECTED  " if c["detected"] else "MISSED    ") + c["damage"] + "  by " + "; ".join(c["by"]))
     fails = len(rep.failures) + sum(not c["detected"] for c in controls)
-    print(f"\n{len(rep.items)} checks, {len(rep.failures)} failures"
+    print(f"\n{len(rep.items)} checks, {len(rep.failures)} failures, {len(rep.skipped)} skipped"
           + (f"; {len(controls)} damaged copies, {sum(c['detected'] for c in controls)} detected" if controls else ""))
     if a.json:
-        pathlib.Path(a.json).write_text(json.dumps({"passed": fails == 0, "checks": rep.items, "controls": controls}, indent=1), encoding="utf-8")
+        pathlib.Path(a.json).write_text(json.dumps({"passed": fails == 0, "checks": rep.items, "skipped": rep.skipped, "controls": controls},
+                                                   indent=1), encoding="utf-8")
     sys.exit(1 if fails else 0)
 
 

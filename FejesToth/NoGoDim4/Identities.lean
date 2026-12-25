@@ -20,25 +20,38 @@ open Real
 
 namespace FejesToth.NoGo
 
-/-- An exact kernel after averaging, as a function on all of `ℝ ^ (n + 4)`; only unit vectors
-matter. -/
-structure InvKernel (n : ℕ)
+/-- A bounded invariant family of positive semidefinite kernels, as a function on all of
+`ℝ ^ (n + 4)`; only unit vectors matter. -/
+structure InvBase (n : ℕ)
     (k : EuclideanSpace ℝ (Fin (n + 4)) → EuclideanSpace ℝ (Fin (n + 4)) →
       EuclideanSpace ℝ (Fin (n + 4)) → ℝ) : Prop where
   psd : ∀ x, IsPSDKernel (k x)
-  ineq : ∀ x y z, ‖x‖ = 1 → ‖y‖ = 1 → ‖z‖ = 1 → k x y z + k y x z + k z x y ≤
-    3 * Cd (n + 4) - lineAngle x y - lineAngle y z - lineAngle x z
   inv : ∀ (g : EuclideanSpace ℝ (Fin (n + 4)) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin (n + 4))) (x y z),
     ‖x‖ = 1 → ‖y‖ = 1 → ‖z‖ = 1 → k (g x) (g y) (g z) = k x y z
   neg₁ : ∀ x y z, ‖x‖ = 1 → ‖y‖ = 1 → ‖z‖ = 1 → k (-x) y z = k x y z
   neg₂ : ∀ x y z, ‖x‖ = 1 → ‖y‖ = 1 → ‖z‖ = 1 → k x (-y) z = k x y z
   bdd : ∃ B, ∀ x y z, |k x y z| ≤ B
+
+/-- An exact invariant kernel. No measurability is required. -/
+structure InvKernel (n : ℕ)
+    (k : EuclideanSpace ℝ (Fin (n + 4)) → EuclideanSpace ℝ (Fin (n + 4)) →
+      EuclideanSpace ℝ (Fin (n + 4)) → ℝ) : Prop extends InvBase n k where
+  ineq : ∀ x y z, ‖x‖ = 1 → ‖y‖ = 1 → ‖z‖ = 1 → k x y z + k y x z + k z x y ≤
+    3 * Cd (n + 4) - lineAngle x y - lineAngle y z - lineAngle x z
+
+/-- An invariant kernel at the constant `C`, measurable along continuous curves. -/
+structure InvKernelAt (n : ℕ) (C : ℝ)
+    (k : EuclideanSpace ℝ (Fin (n + 4)) → EuclideanSpace ℝ (Fin (n + 4)) →
+      EuclideanSpace ℝ (Fin (n + 4)) → ℝ) : Prop extends InvBase n k where
+  ineq : ∀ x y z, ‖x‖ = 1 → ‖y‖ = 1 → ‖z‖ = 1 → k x y z + k y x z + k z x y ≤
+    3 * C - lineAngle x y - lineAngle y z - lineAngle x z
+  bound : ∀ x y z, |k x y z| ≤ 9 * C
   meas : ∀ (x y) (c : ℝ → EuclideanSpace ℝ (Fin (n + 4))), Continuous c → (∀ t, ‖c t‖ = 1) →
     Measurable fun t => k x y (c t)
 
 /-- The averaged kernel, transported to vectors. -/
-theorem exists_invKernel {n : ℕ} {K : Sp (n + 4) → Sp (n + 4) → Sp (n + 4) → ℝ}
-    (h : IsThreePointKernel (n + 4) K) : ∃ k, InvKernel n k := by
+theorem exists_invKernelAt {n : ℕ} {C : ℝ} {K : Sp (n + 4) → Sp (n + 4) → Sp (n + 4) → ℝ}
+    (h : IsThreePointKernelAt (n + 4) C K) : ∃ k, InvKernelAt n C k := by
   classical
   obtain ⟨K', hK, hn1, hn2, hg⟩ := exists_invariant h
   have hbd := hK.abs_le
@@ -49,15 +62,15 @@ theorem exists_invKernel {n : ℕ} {K : Sp (n + 4) → Sp (n + 4) → Sp (n + 4)
   have hS {x} (h : ‖x‖ = 1) : (S x : EuclideanSpace ℝ (Fin (n + 4))) = x := by simp [S, h]
   have hSn {x} (h : ‖x‖ = 1) : S (-x) = -S x := Subtype.ext (by
     rw [hS (by rwa [norm_neg]), coe_neg_sphere, hS h])
-  refine ⟨fun x y z => K' (S x) (S y) (S z), ⟨fun x => (hp _).comp S, fun x y z hx hy hz => ?_,
-    fun g x y z hx hy hz => ?_, fun x y z hx _ _ => ?_, fun x y z _ hy _ => ?_,
-    ⟨_, fun x y z => hbd _ _ _⟩, fun x y c hc h1 => ?_⟩⟩
-  · simpa only [hS hx, hS hy, hS hz] using hi (S x) (S y) (S z)
+  refine ⟨fun x y z => K' (S x) (S y) (S z), ⟨⟨fun x => (hp _).comp S, fun g x y z hx hy hz => ?_,
+    fun x y z hx _ _ => ?_, fun x y z _ hy _ => ?_, ⟨_, fun x y z => hbd _ _ _⟩⟩,
+    fun x y z hx hy hz => ?_, fun x y z => hbd _ _ _, fun x y c hc h1 => ?_⟩⟩
   · have e {x} (h : ‖x‖ = 1) : S (g x) = rotS g (S x) := Subtype.ext (by
       rw [hS (by simpa using h), coe_rotS, hS h])
     simp only [e hx, e hy, e hz, hg]
   · simp only [hSn hx, hn1]
   · simp only [hSn hy, hn2]
+  · simpa only [hS hx, hS hy, hS hz] using hi (S x) (S y) (S z)
   · have hSc : Continuous fun t => S (c t) := by
       have : (fun t => S (c t)) = fun t => (⟨c t, by simp [h1 t]⟩ : Sp (n + 4)) :=
         funext fun t => Subtype.ext (hS (h1 t))
@@ -290,8 +303,10 @@ theorem row_sum (h : InvKernel n k) (α β : ℝ) (i : Fin (n + 4)) (z : Vec n) 
     at h1 h2
   linarith
 
+end InvKernel
+
 /-- Values depend only on the Gram matrix. -/
-theorem gram (h : InvKernel n k) {x y z x' y' z' : Vec n} (hx : ‖x‖ = 1) (hy : ‖y‖ = 1)
+theorem InvBase.gram (h : InvBase n k) {x y z x' y' z' : Vec n} (hx : ‖x‖ = 1) (hy : ‖y‖ = 1)
     (hz : ‖z‖ = 1) (hx' : ‖x'‖ = 1) (hy' : ‖y'‖ = 1) (hz' : ‖z'‖ = 1)
     (h1 : inner ℝ x y = (inner ℝ x' y' : ℝ)) (h2 : inner ℝ x z = (inner ℝ x' z' : ℝ))
     (h3 : inner ℝ y z = (inner ℝ y' z' : ℝ)) : k x y z = k x' y' z' := by
@@ -313,8 +328,6 @@ theorem gram (h : InvKernel n k) {x y z x' y' z' : Vec n} (hx : ‖x‖ = 1) (hy
   have g1 : g y = y' := hg 1
   have g2 : g z = z' := hg 2
   rw [← g0, ← g1, ← g2, h.inv g _ _ _ hx hy hz]
-
-end InvKernel
 
 end
 
