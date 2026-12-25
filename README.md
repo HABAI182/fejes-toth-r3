@@ -167,6 +167,6 @@ and the package `katex` in `workspace/logs/katex`, it parses every formula of th
 npm install --prefix workspace/logs/katex katex@0.16
 ```
 
-## Licence
+## License
 
-No licence has been chosen yet.
+MIT License. See [LICENSE](LICENSE) for details.
