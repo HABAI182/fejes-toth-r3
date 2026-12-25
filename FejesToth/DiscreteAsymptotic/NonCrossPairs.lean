@@ -122,8 +122,8 @@ lemma lift_pair_far {s t ω θ : ℝ} (hθ : 0 ≤ θ) (hω : ω ≤ lineAngle (
     have h7 := mul_le_mul h6 h5 (by linarith) (by positivity)
     linarith
   have h5 := mul_le_mul_of_nonneg_left h4 hθ
-  have key {b' : E3} {t' : ℝ} (hn : ‖b'‖ = 1) (hb' : (inner ℝ b' e : ℝ) = 0) (h0 : 0 ≤ (inner ℝ a b' : ℝ))
-      (hbb : lineAngle a b' = lineAngle a b) (ht : |t'| = |t|) :
+  have key {b' : E3} {t' : ℝ} (hn : ‖b'‖ = 1) (hb' : (inner ℝ b' e : ℝ) = 0)
+      (h0 : 0 ≤ (inner ℝ a b' : ℝ)) (hbb : lineAngle a b' = lineAngle a b) (ht : |t'| = |t|) :
       lineAngle (lift e a s) (lift e b' t') ≤ lineAngle a b + θ * (|s| + |t|) := by
     have h6 := abs_sub s t'
     rw [ht] at h6
